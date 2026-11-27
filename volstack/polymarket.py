@@ -108,18 +108,20 @@ async def fetch_resolution(session, slug: str) -> bool | None:
     return None
 
 
-async def fetch_price_to_beat(session, slug: str) -> float | None:
-    """Official strike (Chainlink price at the window start) from the event metadata.
-
-    Gamma fills `eventMetadata.priceToBeat` only some time after the window opens
-    (often after it closes), so this is a fallback for windows we joined late.
-    """
-    async with session.get(f"{GAMMA}/events", params={"slug": slug}) as r:
+async def fetch_price_to_beat(session, slug: str, prev_slug: str | None = None) -> float | None:
+    """Official strike from the event metadata: this event's `priceToBeat`, or the
+    previous window's `finalPrice` (the same number: a ~60 s Chainlink average at
+    the boundary). Gamma fills them with a delay, so this is the fallback for
+    windows we joined late."""
+    params = [("slug", slug)] + ([("slug", prev_slug)] if prev_slug else [])
+    async with session.get(f"{GAMMA}/events", params=params) as r:
         if r.status != 200:
             return None
         d = await r.json()
-    meta = (d[0].get("eventMetadata") if d else None) or {}
-    v = meta.get("priceToBeat")
+    by = {e.get("slug"): (e.get("eventMetadata") or {}) for e in d or []}
+    v = by.get(slug, {}).get("priceToBeat")
+    if v is None and prev_slug:
+        v = by.get(prev_slug, {}).get("finalPrice")
     return float(v) if v is not None else None
 
 

@@ -94,3 +94,41 @@ def test_demo_runs_offline_and_rolls_windows():
     assert t.equity_hist and t.snapshot()["account"]["start"] == 335_000.0
     json.dumps(t.snapshot(), default=str)
     json.dumps(t.delta({}), default=str)
+
+
+def test_price_to_beat_is_the_chainlink_average_before_the_start(tmp_path):
+    import numpy as np
+    import pandas as pd
+
+    from volstack.paper import PaperTrader
+    from volstack.strategy import StrategyConfig
+    t = PaperTrader(None, StrategyConfig(), markets=[("btc", "5m")], out_dir=tmp_path, use_ws_books=False, port=None)
+    r = t.runners[0]
+    start = 1_795_800_000
+    ser = t.chainlink.get("btc/usd")
+    for i in range(-80, 3):  # one print a second, price = 60000 + i
+        ser.ingest(start + i, 60000.0 + i)
+    df = pd.DataFrame({"open": [1.0]}, index=pd.to_datetime([start], unit="s", utc=True))
+    K, src = r._price_to_beat(start, df)
+    assert src == "chainlink"
+    assert K == np.mean([60000.0 + i for i in range(-60, 0)])  # [start-60, start), not the spot at start
+
+
+def test_scale_below_one_sharpens_probabilities():
+    import numpy as np
+    import pandas as pd
+
+    from volstack.har import HARSpec
+    from volstack.model import fit_model
+    rng = np.random.default_rng(1)
+    n = 4000
+    c = 60000 * np.exp(np.cumsum(5e-4 * rng.standard_normal(n)))
+    idx = pd.date_range("2026-01-01", periods=n, freq="1min", tz="UTC")
+    bars = pd.DataFrame({"open": c, "high": c * 1.0003, "low": c * 0.9997, "close": c, "volume": 1.0}, index=idx)
+    m = fit_model(bars, HARSpec((1, 5, 15)))
+    from volstack.features import minute_variance
+    X = m.har.features_at(minute_variance(bars), bars.index, np.array([n - 1]))
+    S, K = np.array([60100.0]), np.array([60000.0])
+    p1 = float(m.prob_up(S, K, X, np.array([180.0]))[0])
+    p75 = float(m.prob_up(S, K, X, np.array([180.0]), scale=0.75)[0])
+    assert 0.5 < p1 < p75 < 1.0

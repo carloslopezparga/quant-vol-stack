@@ -81,10 +81,22 @@ def _cfg(args):
 
 
 def cmd_paper(args):
-    from .paper import parse_markets, run_paper
+    from .paper import DEFAULT_MARKETS, DEFAULT_TAU, parse_markets, run_paper
 
+    if args.markets:
+        markets = parse_markets(args.markets)
+    elif args.asset or args.window:
+        markets = parse_markets(None, args.asset or "btc", args.window or "15m")
+    else:
+        markets = parse_markets(DEFAULT_MARKETS)
+    tau = {w: DEFAULT_TAU[w] for w in DEFAULT_TAU}
+    for w, spec in (("5m", args.tau_5m), ("15m", args.tau_15m)):
+        if spec:
+            lo, hi = (float(x) for x in spec.split(","))
+            tau[w] = (lo, hi)
     pct = (args.max_trade_pct, args.max_market_pct)
-    run_paper(args.model, _cfg(args), markets=parse_markets(args.markets, args.asset, args.window),
+    run_paper(args.model, _cfg(args), markets=markets, scale=args.scale, tau_ranges=tau,
+              per_asset_models=args.per_asset_models,
               out_dir=args.out, record=args.record, use_chainlink=not args.no_chainlink,
               duration_s=args.duration, start_balance=args.balance, reset_balance=args.reset_balance,
               port=None if args.no_dashboard else args.port, open_browser=args.open,
@@ -156,8 +168,15 @@ def main(argv=None):
 
     p = sub.add_parser("paper"); strat_args(p)
     p.add_argument("--model", default="models/model.json")
-    p.add_argument("--asset", default="btc"); p.add_argument("--window", default="15m", choices=["5m", "15m"])
-    p.add_argument("--markets", help="varios a la vez, p. ej. btc-15m,btc-5m,eth-15m (sustituye a --asset/--window)")
+    p.add_argument("--asset"); p.add_argument("--window", choices=["5m", "15m"])
+    p.add_argument("--markets", help="varios a la vez, p. ej. btc-5m,eth-5m (por defecto: los 5m de BTC/ETH/SOL/XRP "
+                                     "y los 15m de ETH/SOL/XRP)")
+    p.add_argument("--scale", type=float, default=0.75,
+                   help="multiplica la escala de la t (estudio: el modelo sale ~25-30 %% demasiado ancho)")
+    p.add_argument("--tau-5m", help="segundos restantes en los que entra en 5m, p. ej. 60,240 (defecto)")
+    p.add_argument("--tau-15m", help="idem en 15m, p. ej. 60,360 (defecto)")
+    p.add_argument("--per-asset-models", action="store_true",
+                   help="usar models/model_<activo>.json (sin validar) en vez del de BTC escalado")
     p.add_argument("--max-trade-pct", type=float, help="tope por orden en %% del saldo (sustituye a --max-trade)")
     p.add_argument("--max-market-pct", type=float, help="tope por mercado en %% del saldo (sustituye a --max-market)")
     p.add_argument("--allow-approx-k", action="store_true",
@@ -170,7 +189,9 @@ def main(argv=None):
     p.add_argument("--port", type=int, default=8765, help="puerto del panel (http://127.0.0.1:PUERTO)")
     p.add_argument("--open", action="store_true", help="abre el panel en el navegador")
     p.add_argument("--no-dashboard", action="store_true")
-    p.add_argument("--duration", type=float, help="stop after N seconds"); p.set_defaults(fn=cmd_paper)
+    p.add_argument("--duration", type=float, help="stop after N seconds")
+    # entry filters from the edge study (reports/edge_study.md): ask 0.30-0.85, edge >= 8c
+    p.set_defaults(fn=cmd_paper, min_edge=0.08, min_price=0.30, max_price=0.85)
 
     p = sub.add_parser("demo", help="panel con datos inventados, sin red (para trabajar la estética)")
     p.add_argument("--markets", default="btc-15m,btc-5m,eth-15m,sol-15m,xrp-15m")

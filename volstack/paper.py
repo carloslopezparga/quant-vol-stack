@@ -40,7 +40,7 @@ from .features import minute_variance
 from .fees import all_in_cost
 from .model import VolStackModel
 from .polymarket import (WINDOW_S, BookStream, fetch_book, fetch_market, fetch_price_to_beat,
-                         fetch_resolution, window_start)
+                         fetch_resolution, market_slug, window_start)
 from .pricing import twap_expected_log
 from .strategy import Position, StrategyConfig, decide, execute
 
@@ -49,6 +49,11 @@ TICK_S = 0.25          # decision loop
 PUSH_S = 0.25          # dashboard push
 SERIES_EVERY_S = 0.5   # chart resolution
 K_TRUSTED = ("chainlink", "polymarket")
+# Polymarket's priceToBeat / finalPrice are a ~60 s Chainlink average up to the boundary, not
+# the spot at it (edge study: spot is off by ~$30 on BTC, the 60 s average by <1 bp).
+K_AVG_S = 60.0
+DEFAULT_MARKETS = "btc-5m,eth-5m,sol-5m,xrp-5m,eth-15m,sol-15m,xrp-15m"
+DEFAULT_TAU = {"5m": (60.0, 240.0), "15m": (60.0, 360.0)}
 
 
 def parse_markets(spec: str | None, asset: str = "btc", window: str = "15m") -> list[tuple[str, str]]:
@@ -126,9 +131,12 @@ class MarketRunner:
         self.key = f"{asset}-{window}"
         self.W = WINDOW_S[window]
         self.model, self.model_name = model, model_name
-        # max_tau is given for 15-min windows ("skip the first 60 s" = 840); shift it for 5-min ones
-        mt = eng.cfg.max_tau_s
-        self.cfg = replace(eng.cfg, max_tau_s=mt - (900 - self.W) if mt <= 900 else mt)
+        tr = (eng.tau_ranges or {}).get(window)
+        if tr:
+            self.cfg = replace(eng.cfg, min_tau_s=tr[0], max_tau_s=tr[1])
+        else:  # max_tau is given for 15-min windows ("skip the first 60 s" = 840); shift it for 5-min ones
+            mt = eng.cfg.max_tau_s
+            self.cfg = replace(eng.cfg, max_tau_s=mt - (900 - self.W) if mt <= 900 else mt)
         self.binance = eng.binance[asset]
         self.cl = eng.chainlink.get(f"{asset}/usd") if eng.chainlink is not None else None
         self.hist_bars: pd.DataFrame | None = None
@@ -172,10 +180,11 @@ class MarketRunner:
         return self._feat_cache[1]
 
     def _price_to_beat(self, start, df):
-        """Chainlink at the window start if we were listening then, else (Binance open, approximate)."""
+        """Chainlink average of the K_AVG_S seconds before the start if we were listening
+        then (that is how Polymarket sets it), else (Binance open, approximate)."""
         cl = self.cl
-        if cl is not None and cl.covers(start) and cl.ts >= start:
-            p = cl.price_at(start)
+        if cl is not None and cl.covers(start - K_AVG_S) and cl.ts >= start:
+            p = cl.average(start - K_AVG_S - 0.5, start - 0.5)  # prints in [start-60, start)
             if p is not None:
                 return p, "chainlink"
         t = pd.Timestamp(start, unit="s", tz="UTC")
@@ -273,7 +282,8 @@ class MarketRunner:
             if src not in K_TRUSTED and now >= self.next_ptb_try and src != "test":
                 self.next_ptb_try = now + 20.0
                 try:
-                    off = await fetch_price_to_beat(session, m.slug)
+                    off = await fetch_price_to_beat(session, m.slug,
+                                                    market_slug(self.asset, self.window, start - self.W))
                 except Exception:  # noqa: BLE001
                     off = None
                 if off is not None:
@@ -294,7 +304,7 @@ class MarketRunner:
             self._twap.append(S)
             center = twap_expected_log(S, tau_s, self.model.twap_s, np.mean(self._twap))
         p = float(self.model.prob_up(np.array([S]), np.array([self.K]), X, np.array([tau_s]),
-                                     log_center=center)[0])
+                                     log_center=center, scale=eng.scale)[0])
         try:
             bu, bd, bsrc = await self._books(session, now)
             eng.poly_ok, eng.poly_err = True, None
@@ -385,10 +395,12 @@ class PaperTrader:
                  markets: list[tuple[str, str]] | None = None, models: dict | None = None,
                  out_dir="runs", record=False, use_chainlink=True, start_balance=1000.0,
                  reset_balance=False, port: int | None = 8765, open_browser=False,
-                 use_ws_books=True, strict_k=False, size_pct: tuple | None = None):
+                 use_ws_books=True, strict_k=False, size_pct: tuple | None = None,
+                 scale: float = 1.0, tau_ranges: dict | None = None):
         self.cfg = cfg
         self.markets = markets or [(asset.lower(), window)]
         self.port, self.open_browser, self.strict_k = port, open_browser, strict_k
+        self.scale, self.tau_ranges = scale, tau_ranges
         self.out = Path(out_dir) / time.strftime("paper_%Y%m%d_%H%M%S")
         self.out.mkdir(parents=True, exist_ok=True)
         self.account = Account.load_or_new(Path(out_dir) / "account.json", start_balance, reset_balance)
@@ -404,11 +416,9 @@ class PaperTrader:
         self.books = BookStream() if use_ws_books else None
         self.ledger = LiquidityLedger()
         models = models or {}
-        self.runners = [MarketRunner(self, a, w, models.get(a, model), "propio" if a in models else "BTC")
+        tag = f" ×{scale:g}" if scale != 1 else ""
+        self.runners = [MarketRunner(self, a, w, models.get(a, model), ("propio" if a in models else "BTC") + tag)
                         for a, w in self.markets]
-        for r in self.runners:
-            if r.asset == "btc":
-                r.model_name = "BTC"
         self.record = gzip.open(self.out / "books.jsonl.gz", "at") if record else None
         self.ticks = CsvLog(self.out / "ticks.csv", ["ts", "market", "slug", "tau_s", "S", "K", "src", "p_up",
                                                      "ask_up", "ask_dn", "edge_up", "edge_dn"])
@@ -660,20 +670,24 @@ class PaperTrader:
                  f"P&L ${pnl:+,.2f} · saldo ${self.account.cash:,.2f}")
 
 
-def load_models(default_path: str, assets) -> tuple[VolStackModel, dict]:
-    """models/model.json for BTC; models/model_<asset>.json when one was fitted for that asset."""
+def load_models(default_path: str, assets, per_asset: bool = False) -> tuple[VolStackModel, dict]:
+    """models/model.json for every asset; with `per_asset`, models/model_<asset>.json where one exists.
+
+    The edge study validated the BTC model (scale x0.75) on ETH/SOL/XRP; the per-asset
+    fits are not validated yet, so they are opt-in."""
     base = VolStackModel.load(default_path)
     per = {}
-    for a in assets:
+    for a in assets if per_asset else ():
         p = Path(default_path).with_name(f"model_{a}.json")
         if a != "btc" and p.exists():
             per[a] = VolStackModel.load(p)
     return base, per
 
 
-def run_paper(model_path: str, cfg: StrategyConfig, duration_s: float | None = None, markets=None, **kw):
+def run_paper(model_path: str, cfg: StrategyConfig, duration_s: float | None = None, markets=None,
+              per_asset_models: bool = False, **kw):
     markets = markets or [(kw.pop("asset", "btc"), kw.pop("window", "15m"))]
-    model, per = load_models(model_path, {a for a, _ in markets})
+    model, per = load_models(model_path, {a for a, _ in markets}, per_asset_models)
     trader = PaperTrader(model, cfg, markets=markets, models=per, **kw)
     try:
         asyncio.run(trader.run(duration_s))
