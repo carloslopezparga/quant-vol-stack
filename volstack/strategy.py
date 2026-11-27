@@ -189,7 +189,11 @@ def decide(p_up: float, book_up: Book, book_dn: Book, pos: Position, tau_s: floa
         return orders
     side, fair, edge, cost = best
     kelly = max((fair - cost) / (1.0 - cost), 0.0)
-    budget = min(cfg.kelly_fraction * kelly * cfg.bankroll, cfg.max_trade_usd, room)
+    # Kelly sets the *total* stake on this side of this market, not each order:
+    # re-entering every few seconds on the same signal must not pile up past it.
+    held = pos.up_cost if side == UP else pos.dn_cost
+    target = cfg.kelly_fraction * kelly * cfg.bankroll
+    budget = min(target - held, cfg.max_trade_usd, room)
     if budget < cfg.min_shares * cost:
         return orders
     orders.append(Order(side, _value_limit(fair, cfg), budget / cost * 2, budget, "value", fair, edge))
