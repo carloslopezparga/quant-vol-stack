@@ -3,10 +3,11 @@
 </p>
 
 <p align="center">
-  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-0D1117?style=flat-square&logo=python&logoColor=white&labelColor=0D1117&color=3B82F6">
-  <img alt="tests" src="https://img.shields.io/badge/tests-15%20passing-0D1117?style=flat-square&labelColor=0D1117&color=3B82F6">
-  <img alt="mode" src="https://img.shields.io/badge/mode-research%20%26%20paper%20trading-0D1117?style=flat-square&labelColor=0D1117&color=8B949E">
-  <img alt="data" src="https://img.shields.io/badge/backtest-1.5M%20decisions%20·%20BTC%202025--26-0D1117?style=flat-square&labelColor=0D1117&color=8B949E">
+<img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3FB950?style=flat-square&logo=python&logoColor=white&labelColor=0B0F14">
+<img alt="tests: 15 passing" src="https://img.shields.io/badge/tests-15%20passing-3FB950?style=flat-square&labelColor=0B0F14">
+<img alt="mode: paper trading, fake money" src="https://img.shields.io/badge/mode-paper%20%C2%B7%20fake%20money-E3B341?style=flat-square&labelColor=0B0F14">
+<img alt="live orders: none" src="https://img.shields.io/badge/live%20orders-none-F85149?style=flat-square&labelColor=0B0F14">
+<img alt="venue: Polymarket BTC Up/Down" src="https://img.shields.io/badge/venue-Polymarket%20BTC%20Up%2FDown-58A6FF?style=flat-square&labelColor=0B0F14">
 </p>
 
 A pricing model and simulator for Polymarket's short-dated **"Bitcoin Up or Down"** markets
@@ -14,8 +15,13 @@ A pricing model and simulator for Polymarket's short-dated **"Bitcoin Up or Down
 closes; a Student-t turns that forecast into a probability of *Up*; the strategy compares it
 with the live order book after taker fees and only enters when the edge clears a threshold.
 
+> [!WARNING]
 > **No live trading.** The code never signs or sends orders, holds keys or touches a wallet.
 > Everything runs on real market data with a fake-money account.
+
+<p align="center">
+<img src="docs/assets/kpis.svg" alt="Backtest summary: 1.51M out-of-sample decisions · log loss 0.4489 on 15-min markets (−5.9% vs constant vol) · 0.4312 on 5-min (−6.9%) · tail index ν 3–4 · ~10% gain one minute before the close" width="100%">
+</p>
 
 ---
 
@@ -33,6 +39,7 @@ Polymarket's resolution and updates a persistent fake-money balance.
 ## How it works
 
 ```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#0e131a','primaryTextColor':'#e6edf3','primaryBorderColor':'#3a4452','lineColor':'#8b949e','textColor':'#e6edf3','edgeLabelBackground':'#0b0f14'}}}%%
 flowchart LR
   A["BTC 1-min bars<br/>RV over 1 · 5 · 15 min"] --> C["HAR<br/>variance to close"]
   C --> D["Student-t<br/>P(Up)"]
@@ -40,6 +47,14 @@ flowchart LR
   D --> E{"edge after fee<br/>≥ threshold?"}
   O["Order book<br/>Up / Down"] --> E
   E -- yes --> F["Simulated fill<br/>settles on 60-s TWAP"]
+  classDef feed fill:#0b0f14,stroke:#58a6ff,stroke-width:1.5px,color:#e6edf3
+  classDef model fill:#0e131a,stroke:#3fb950,stroke-width:1.5px,color:#e6edf3
+  classDef gate fill:#1f1a0b,stroke:#e3b341,stroke-width:1.5px,color:#e3b341
+  classDef exec fill:#12261a,stroke:#3fb950,stroke-width:1.5px,color:#3fb950
+  class A,S,O feed
+  class C,D model
+  class E gate
+  class F exec
 ```
 
 **1 · HAR volatility** ([Corsi, 2009](https://doi.org/10.1093/jjfinec/nbp001)), one regression per horizon τ = 1…14 min:
