@@ -1,0 +1,54 @@
+# CLAUDE.md
+
+Proyecto de Carlos: simulador (paper trading) de los mercados «Bitcoin Up or Down» de 5/15 min
+de Polymarket, con modelo HAR + Student-t. Habla con él en español, informal y directo.
+
+## Cómo trabajar con Carlos
+
+- Prefiere que **tú** hagas todo lo técnico (instalar, ejecutar, depurar). No le pases comandos
+  para que los teclee ni le pidas usar PowerShell; ejecútalos tú.
+- Respuestas densas, sin relleno.
+
+## Reglas del proyecto (no negociables)
+
+- **Nada de dinero real.** No añadas firma de órdenes, wallets, claves privadas, `py-clob-client`
+  con credenciales ni nada que envíe órdenes. Polymarket está bloqueado en España (DGOJ,
+  mayo 2026) y sus términos prohíben entrar desde allí.
+- Si los dominios de Polymarket no resuelven desde su conexión, **no** propongas VPN, cambiar
+  DNS ni otras formas de saltarse el bloqueo. La alternativa es `replay` con los books grabados.
+- Pasa `pytest -q` antes de cada commit. Commits pequeños y con mensaje claro.
+
+## Arrancar
+
+Windows (lo normal):
+```
+python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python -m volstack paper --open
+```
+o `simulador.bat`. Panel en http://127.0.0.1:8765. El saldo ficticio vive en `runs/account.json`
+(`--reset-balance` lo reinicia). El proceso tiene que seguir abierto para que simule.
+
+Primera vez: comprueba si llega a `https://gamma-api.polymarket.com/markets?limit=1` y a
+`https://clob.polymarket.com/ok`. Si no llega, díselo y pasa a `replay`.
+
+## Mapa del código
+
+| Archivo | Qué hace |
+|---|---|
+| `volstack/features.py`, `har.py` | varianza por minuto (Garman-Klass), RV1/5/15, HAR por horizonte |
+| `volstack/pricing.py`, `model.py` | Student-t, ajuste de ν y c, TWAP de liquidación, `prob_up` |
+| `volstack/fees.py` | comisión taker `0,07·p·(1−p)` (el bot lee `feeSchedule` del mercado) |
+| `volstack/strategy.py` | reglas de entrada (value y pair lock) y ejecución contra el libro |
+| `volstack/paper.py`, `account.py`, `dashboard.html` | simulador en vivo, cuenta ficticia, panel |
+| `volstack/replay.py` | estrategia contra los order books grabados (dataset de Hugging Face) |
+| `volstack/backtest.py`, `report.py` | backtest walk-forward de calibración + informe HTML |
+| `scripts/make_readme_assets.py` | regenera las imágenes del README |
+
+## Afinar
+
+- Cada cambio se evalúa con `replay` sobre los mismos días de ajuste y se apunta en
+  `docs/EXPERIMENTS.md`. Hay días de prueba final reservados: no se usan para ajustar.
+- Mira siempre «edge esperado → real»: si el real va muy por debajo, el modelo sobrestima su ventaja.
+- Datos: Bitstamp 1 min se descarga solo de GitHub. El dataset de Hugging Face es «gated»:
+  Carlos tiene que aceptar las condiciones y crear su propio token; no lo pidas por chat.

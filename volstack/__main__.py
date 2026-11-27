@@ -1,0 +1,167 @@
+"""Command line: python -m volstack <command> ...
+
+  fit       fit HAR + Student-t on 1-min BTC bars and save models/model.json
+  backtest  walk-forward calibration backtest + HTML report
+  price     price one contract by hand (S, K, seconds left, recent vol)
+  paper     live paper trading on Polymarket books (read-only, no orders)
+  replay    replay real order books from the Hugging Face capture
+"""
+from __future__ import annotations
+
+import argparse
+import pickle
+import sys
+from pathlib import Path
+
+import numpy as np
+
+
+def _load_bars(args):
+    from .data import BITSTAMP_LATEST_URL, load_binance_kline_files, load_bitstamp_csv
+
+    if getattr(args, "binance", None):
+        return load_binance_kline_files(sorted(Path(args.binance).glob("*.zip")) + sorted(Path(args.binance).glob("*.csv")))
+    return load_bitstamp_csv(args.bitstamp or BITSTAMP_LATEST_URL)
+
+
+def cmd_fit(args):
+    from .backtest import SPECS
+    from .model import fit_model
+
+    df = _load_bars(args)
+    model = fit_model(df, SPECS[args.spec])
+    Path(args.out).parent.mkdir(parents=True, exist_ok=True)
+    model.save(args.out)
+    print(f"saved {args.out}  ({SPECS[args.spec].name}, data {df.index[0]} -> {df.index[-1]})")
+    for tau in (1, 5, 10, 14):
+        print(f"  tau={tau:2d}m  R2={model.har.r2[tau]:.3f}  nu={model.tcal.nu[tau]:.2f}  c={model.tcal.c[tau]:.3f}")
+
+
+def cmd_backtest(args):
+    from . import backtest as bt
+    from .report import build_report
+
+    if args.cached and Path(args.cached).exists():
+        res = pickle.load(open(args.cached, "rb"))
+    else:
+        df = _load_bars(args)
+        res = bt.run(df, first_test=args.first_test)
+        if args.cached:
+            pickle.dump(res, open(args.cached, "wb"))
+    print(bt.summary(res.rows).round(5).to_string(index=False))
+    out = build_report(res, args.report)
+    print(f"report -> {out}")
+
+
+def cmd_price(args):
+    from .fees import taker_fee_per_share
+    from .pricing import p_up, twap_effective_variance
+
+    rate_s = (args.vol_annual ** 2) / (365 * 24 * 3600)
+    v = twap_effective_variance(rate_s, args.tau, 60.0)
+    p = float(p_up(args.S, args.K, v, args.nu))
+    print(f"p_Up = {p:.4f}   p_Down = {1 - p:.4f}")
+    if args.ask_up is not None:
+        c = args.ask_up + float(taker_fee_per_share(args.ask_up))
+        print(f"UP  : ask {args.ask_up:.3f} + fee = {c:.4f}  -> edge {p - c:+.4f} per share")
+    if args.ask_down is not None:
+        c = args.ask_down + float(taker_fee_per_share(args.ask_down))
+        print(f"DOWN: ask {args.ask_down:.3f} + fee = {c:.4f}  -> edge {1 - p - c:+.4f} per share")
+
+
+def _cfg(args):
+    from .strategy import StrategyConfig
+
+    return StrategyConfig(min_edge=args.min_edge, bankroll=args.bankroll, kelly_fraction=args.kelly,
+                          max_trade_usd=args.max_trade, max_market_usd=args.max_market,
+                          pair_lock=not args.no_pair_lock, pair_margin=args.pair_margin,
+                          max_tau_s=args.max_tau, min_tau_s=args.min_tau)
+
+
+def cmd_paper(args):
+    from .paper import run_paper
+
+    run_paper(args.model, _cfg(args), asset=args.asset, window=args.window, out_dir=args.out,
+              record=args.record, use_chainlink=not args.no_chainlink, duration_s=args.duration,
+              start_balance=args.balance, reset_balance=args.reset_balance,
+              port=None if args.no_dashboard else args.port, open_browser=args.open)
+
+
+def cmd_replay(args):
+    from .model import VolStackModel
+    from .replay import replay_dir
+
+    bars = _load_bars(args)
+    model = VolStackModel.load(args.model)
+    fills, settles = replay_dir(args.hf_root, bars, model, _cfg(args), days=args.days,
+                                window_s=300, latency_steps=args.latency)
+    Path(args.out).mkdir(parents=True, exist_ok=True)
+    fills.to_csv(Path(args.out) / "replay_fills.csv", index=False)
+    settles.to_csv(Path(args.out) / "replay_settlements.csv", index=False)
+    if len(settles):
+        print(f"markets {len(settles)}  spent ${settles.spent.sum():,.2f}  pnl ${settles.pnl.sum():+,.2f}  "
+              f"ROI {settles.pnl.sum() / settles.spent.sum():+.2%}")
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="volstack")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    def data_args(p):
+        p.add_argument("--bitstamp", help="path/URL of the ff137 Bitstamp 1-min CSV (default: GitHub)")
+        p.add_argument("--binance", help="folder with Binance 1m kline zips/csvs (data.binance.vision)")
+
+    def strat_args(p):
+        p.add_argument("--min-edge", type=float, default=0.03)
+        p.add_argument("--bankroll", type=float, default=1000.0)
+        p.add_argument("--kelly", type=float, default=0.10)
+        p.add_argument("--max-trade", type=float, default=50.0)
+        p.add_argument("--max-market", type=float, default=250.0)
+        p.add_argument("--pair-margin", type=float, default=0.01)
+        p.add_argument("--no-pair-lock", action="store_true")
+        p.add_argument("--min-tau", type=float, default=20.0)
+        p.add_argument("--max-tau", type=float, default=840.0)
+
+    p = sub.add_parser("fit"); data_args(p)
+    p.add_argument("--spec", default="ext_HAR_t", choices=["tweet_HAR_t", "ext_HAR_t"])
+    p.add_argument("--out", default="models/model.json"); p.set_defaults(fn=cmd_fit)
+
+    p = sub.add_parser("backtest"); data_args(p)
+    p.add_argument("--first-test", default="2025-04-01")
+    p.add_argument("--cached", default="reports/backtest.pkl")
+    p.add_argument("--report", default="reports/backtest_report.html"); p.set_defaults(fn=cmd_backtest)
+
+    p = sub.add_parser("price")
+    p.add_argument("--S", type=float, required=True); p.add_argument("--K", type=float, required=True)
+    p.add_argument("--tau", type=float, required=True, help="seconds to close")
+    p.add_argument("--vol-annual", type=float, default=0.45, help="annualised vol, e.g. 0.45")
+    p.add_argument("--nu", type=float, default=4.0)
+    p.add_argument("--ask-up", type=float); p.add_argument("--ask-down", type=float)
+    p.set_defaults(fn=cmd_price)
+
+    p = sub.add_parser("paper"); strat_args(p)
+    p.add_argument("--model", default="models/model.json")
+    p.add_argument("--asset", default="btc"); p.add_argument("--window", default="15m", choices=["5m", "15m"])
+    p.add_argument("--out", default="runs"); p.add_argument("--record", action="store_true")
+    p.add_argument("--no-chainlink", action="store_true")
+    p.add_argument("--balance", type=float, default=1000.0, help="saldo ficticio inicial (solo al crear la cuenta)")
+    p.add_argument("--reset-balance", action="store_true", help="borra la cuenta ficticia y empieza de cero")
+    p.add_argument("--port", type=int, default=8765, help="puerto del panel (http://127.0.0.1:PUERTO)")
+    p.add_argument("--open", action="store_true", help="abre el panel en el navegador")
+    p.add_argument("--no-dashboard", action="store_true")
+    p.add_argument("--duration", type=float, help="stop after N seconds"); p.set_defaults(fn=cmd_paper)
+
+    p = sub.add_parser("replay"); data_args(p); strat_args(p)
+    p.add_argument("--hf-root", required=True, help="local clone of polydata5/polymarket-updown-5m-ws")
+    p.add_argument("--model", default="models/model.json")
+    p.add_argument("--days", nargs="*"); p.add_argument("--latency", type=int, default=1)
+    p.add_argument("--out", default="reports"); p.set_defaults(fn=cmd_replay)
+
+    args = ap.parse_args(argv)
+    if args.cmd == "replay" and args.max_tau == 840.0:
+        args.max_tau = 280.0  # 5-minute markets
+    args.fn(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

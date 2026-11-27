@@ -1,0 +1,140 @@
+<p align="center">
+  <img src="docs/assets/banner.svg" alt="quant-vol-stack — HAR volatility × Student-t pricing for Polymarket BTC Up/Down markets" width="100%">
+</p>
+
+<p align="center">
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-0D1117?style=flat-square&logo=python&logoColor=white&labelColor=0D1117&color=3B82F6">
+  <img alt="tests" src="https://img.shields.io/badge/tests-15%20passing-0D1117?style=flat-square&labelColor=0D1117&color=3B82F6">
+  <img alt="mode" src="https://img.shields.io/badge/mode-research%20%26%20paper%20trading-0D1117?style=flat-square&labelColor=0D1117&color=8B949E">
+  <img alt="data" src="https://img.shields.io/badge/backtest-1.5M%20decisions%20·%20BTC%202025--26-0D1117?style=flat-square&labelColor=0D1117&color=8B949E">
+</p>
+
+A pricing model and simulator for Polymarket's short-dated **"Bitcoin Up or Down"** markets
+(5- and 15-minute windows). A HAR model forecasts how much BTC can move before the window
+closes; a Student-t turns that forecast into a probability of *Up*; the strategy compares it
+with the live order book after taker fees and only enters when the edge clears a threshold.
+
+> **No live trading.** The code never signs or sends orders, holds keys or touches a wallet.
+> Everything runs on real market data with a fake-money account.
+
+---
+
+## Simulator
+
+<p align="center">
+  <img src="docs/assets/dashboard.png" alt="Live simulator dashboard: fake-money balance, current market, model probability vs. order book, position and charts" width="100%">
+  <br><sub>Live dashboard at <code>http://127.0.0.1:8765</code> · shown here with synthetic demo data, not results</sub>
+</p>
+
+Every second the simulator reads BTC (Chainlink / Binance) and both order books, prices the
+contract, decides, and fills against the book it just read. At the close it settles against
+Polymarket's resolution and updates a persistent fake-money balance.
+
+## How it works
+
+```mermaid
+flowchart LR
+  A["BTC 1-min bars"] --> B["Realized variance<br/>1 · 5 · 15 min"]
+  B --> C["HAR forecast<br/>variance to close"]
+  S["S, K, time left"] --> D
+  C --> D["Student-t<br/>P(Up)"]
+  D --> E{"edge after fee<br/>≥ threshold?"}
+  O["Order book<br/>Up / Down"] --> E
+  E -- yes --> F["Simulated fill<br/>fake-money account"]
+  F --> G["Settlement<br/>Chainlink 60-s TWAP"]
+```
+
+**1 · HAR volatility** ([Corsi, 2009](https://doi.org/10.1093/jjfinec/nbp001)), one regression per horizon τ = 1…14 min:
+
+$$\ln\frac{RV_{\text{fwd}}(\tau)}{\tau} = \beta_0 + \beta_1 \ln RV_1 + \beta_5 \ln\frac{RV_5}{5} + \beta_{15}\ln\frac{RV_{15}}{15}$$
+
+Per-minute variance from Garman–Klass ranges; Duan smearing to undo the log bias.
+
+**2 · Student-t valuation**
+
+$$p_{\text{Up}} = 1 - T_\nu\!\left(\frac{\ln(K/S) - \mu_\tau}{s_\tau}\right), \qquad s_\tau = c\,\sqrt{v_\tau\,\frac{\nu-2}{\nu}}$$
+
+ν (tails) and c (scale) are fitted out of sample per horizon. Settlement is the Chainlink
+**60-second TWAP**, not a last print, so the variance of the final minute is reduced accordingly.
+
+**3 · Fees and entry.** Taker fee per share = 0.07 · p · (1 − p) (1.75¢ at 50¢). Two entry rules:
+
+| Rule | Enters when | Why |
+|---|---|---|
+| **Value** | model value − (ask + fee) ≥ threshold | the model disagrees with the book |
+| **Pair lock** | avg cost of one side + ask of the other + fee ≤ 1 − margin | a matched Up+Down pair pays exactly $1, so the profit is locked |
+
+Sizing: fractional Kelly with hard per-trade and per-market caps.
+
+## Results
+
+Walk-forward on real BTC/USD 1-minute data (Apr 2025 → Nov 2026), refitted monthly on data
+strictly before each test month. **1.51 M** out-of-sample decisions. Lower log loss = better probabilities.
+
+| Market | Model | Log loss | vs. constant vol |
+|---|---|---:|---:|
+| 15 min | constant-vol normal | 0.4772 | — |
+| 15 min | EWMA vol + normal | 0.4717 | −1.1 % |
+| 15 min | **HAR(1,5,15) + Student-t** | **0.4489** | **−5.9 %** |
+| 15 min | extended HAR + Student-t | 0.4480 | −6.1 % |
+| 5 min | constant-vol normal | 0.4629 | — |
+| 5 min | **HAR(1,5,15) + Student-t** | **0.4312** | **−6.9 %** |
+
+<p align="center">
+  <img src="docs/assets/logloss_by_tau.png" alt="Log-loss improvement by minutes left: HAR + Student-t improves about 10% one minute before the close and 2% at fourteen minutes" width="64%">
+  <img src="docs/assets/calibration.png" alt="Calibration curve: HAR + Student-t sits on the diagonal" width="34%">
+</p>
+
+- The fat tails matter more than extra HAR lags: ν ≈ 3–4, and a HAR with a normal distribution captures only half of the gain.
+- The gain grows as the close approaches (~10 % with one minute left, ~2 % with fourteen).
+- HAR coefficients are stable month to month.
+
+**What this does not show:** profitability on Polymarket. That needs the order books that were
+actually there; `replay` runs the strategy against a public capture of them
+([polydata5/polymarket-updown-5m-ws](https://huggingface.co/datasets/polydata5/polymarket-updown-5m-ws), CC-BY-4.0).
+
+## Quick start
+
+```bash
+python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+pytest -q
+
+python -m volstack paper --open                         # simulator + dashboard
+```
+
+On Windows, `simulador.bat` does all of the above with a double click.
+
+| Command | What it does |
+|---|---|
+| `python -m volstack fit` | fit HAR + Student-t on all BTC data → `models/model.json` |
+| `python -m volstack backtest` | walk-forward backtest + HTML report |
+| `python -m volstack paper` | live simulator with fake money and dashboard |
+| `python -m volstack replay --hf-root …` | strategy against recorded order books, with latency |
+| `python -m volstack price --S … --K … --tau …` | price one contract by hand |
+
+## Project layout
+
+```
+volstack/
+  features.py · har.py · pricing.py · model.py   the valuation stack
+  fees.py · strategy.py                          entry rules and execution against the book
+  backtest.py · report.py                        walk-forward backtest and report
+  paper.py · account.py · dashboard.html         simulator, fake-money account, live dashboard
+  polymarket.py · feeds.py · replay.py           read-only market data and order-book replay
+models/    fitted models (JSON)
+reports/   backtest_report.html
+docs/      GUIA.md (Spanish operating guide), EXPERIMENTS.md, assets
+tests/     15 tests: core maths, strategy, synthetic replay, offline simulator
+```
+
+## Known limitations
+
+- Trained on Bitstamp; markets settle on Chainlink (an exchange aggregate). The gap matters when S is very close to K.
+- The simulator fills at the book it just read, with no latency or queue, so it is optimistic. `replay --latency` stresses that.
+- Taker only. Makers pay no fee and earn rebates; that is where most of the edge in these markets usually is.
+
+---
+
+<sub>Data: Bitstamp BTC/USD 1-min bars via <a href="https://github.com/ff137/bitstamp-btcusd-minute-data">ff137/bitstamp-btcusd-minute-data</a>.
+Not financial advice.</sub>
