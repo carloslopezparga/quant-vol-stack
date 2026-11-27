@@ -34,14 +34,12 @@ Polymarket's resolution and updates a persistent fake-money balance.
 
 ```mermaid
 flowchart LR
-  A["BTC 1-min bars"] --> B["Realized variance<br/>1 · 5 · 15 min"]
-  B --> C["HAR forecast<br/>variance to close"]
-  S["S, K, time left"] --> D
+  A["BTC 1-min bars<br/>RV over 1 · 5 · 15 min"] --> C["HAR<br/>variance to close"]
   C --> D["Student-t<br/>P(Up)"]
+  S["S · K · time left"] --> D
   D --> E{"edge after fee<br/>≥ threshold?"}
   O["Order book<br/>Up / Down"] --> E
-  E -- yes --> F["Simulated fill<br/>fake-money account"]
-  F --> G["Settlement<br/>Chainlink 60-s TWAP"]
+  E -- yes --> F["Simulated fill<br/>settles on 60-s TWAP"]
 ```
 
 **1 · HAR volatility** ([Corsi, 2009](https://doi.org/10.1093/jjfinec/nbp001)), one regression per horizon τ = 1…14 min:
@@ -52,7 +50,7 @@ Per-minute variance from Garman–Klass ranges; Duan smearing to undo the log bi
 
 **2 · Student-t valuation**
 
-$$p_{\text{Up}} = 1 - T_\nu\!\left(\frac{\ln(K/S) - \mu_\tau}{s_\tau}\right), \qquad s_\tau = c\,\sqrt{v_\tau\,\frac{\nu-2}{\nu}}$$
+$$p_{\text{Up}} = 1 - T_\nu\left(\frac{\ln(K/S) - \mu_\tau}{s_\tau}\right) \qquad s_\tau = c \sqrt{v_\tau \cdot \frac{\nu-2}{\nu}}$$
 
 ν (tails) and c (scale) are fitted out of sample per horizon. Settlement is the Chainlink
 **60-second TWAP**, not a last print, so the variance of the final minute is reduced accordingly.
