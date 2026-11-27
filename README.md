@@ -26,9 +26,13 @@ with the live order book after taker fees and only enters when the edge clears a
   <br><sub>Live dashboard at <code>http://127.0.0.1:8765</code> · shown here with synthetic demo data, not results</sub>
 </p>
 
-Every second the simulator reads BTC (Chainlink / Binance) and both order books, prices the
-contract, decides, and fills against the book it just read. At the close it settles against
-Polymarket's resolution and updates a persistent fake-money balance.
+Four times a second, for every market it follows (e.g. `btc-15m,btc-5m,eth-15m`), the simulator
+reads the Chainlink price Polymarket settles on, the live order books (CLOB websocket), prices the
+contract, decides, and fills against the book. Liquidity it takes stays gone and comes back with a
+half-life, so a large fake balance cannot reuse the same resting size. It only trades once the
+price to beat is confirmed (Chainlink at the window start, or Polymarket's own value). At the close
+it settles against Polymarket's resolution and updates one shared fake-money balance; the dashboard
+is pushed over a websocket.
 
 ## How it works
 
@@ -108,6 +112,7 @@ On Windows, `simulador.bat` does all of the above with a double click.
 | `python -m volstack fit` | fit HAR + Student-t on all BTC data → `models/model.json` |
 | `python -m volstack backtest` | walk-forward backtest + HTML report |
 | `python -m volstack paper` | live simulator with fake money and dashboard |
+| `python -m volstack paper --markets btc-15m,btc-5m,eth-15m` | several markets on one fake account |
 | `python -m volstack replay --hf-root …` | strategy against recorded order books, with latency |
 | `python -m volstack price --S … --K … --tau …` | price one contract by hand |
 
