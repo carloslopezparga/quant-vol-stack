@@ -5,6 +5,7 @@
   price     price one contract by hand (S, K, seconds left, recent vol)
   paper     live paper trading on Polymarket books (read-only, no orders)
   replay    replay real order books from the Hugging Face capture
+  demo      the dashboard with made-up data, no network (for working on the panel)
 """
 from __future__ import annotations
 
@@ -75,16 +76,28 @@ def _cfg(args):
     return StrategyConfig(min_edge=args.min_edge, bankroll=args.bankroll, kelly_fraction=args.kelly,
                           max_trade_usd=args.max_trade, max_market_usd=args.max_market,
                           pair_lock=not args.no_pair_lock, pair_margin=args.pair_margin,
-                          max_tau_s=args.max_tau, min_tau_s=args.min_tau)
+                          max_tau_s=args.max_tau, min_tau_s=args.min_tau,
+                          min_price=args.min_price, max_price=args.max_price)
 
 
 def cmd_paper(args):
-    from .paper import run_paper
+    from .paper import parse_markets, run_paper
 
-    run_paper(args.model, _cfg(args), asset=args.asset, window=args.window, out_dir=args.out,
-              record=args.record, use_chainlink=not args.no_chainlink, duration_s=args.duration,
-              start_balance=args.balance, reset_balance=args.reset_balance,
-              port=None if args.no_dashboard else args.port, open_browser=args.open)
+    pct = (args.max_trade_pct, args.max_market_pct)
+    run_paper(args.model, _cfg(args), markets=parse_markets(args.markets, args.asset, args.window),
+              out_dir=args.out, record=args.record, use_chainlink=not args.no_chainlink,
+              duration_s=args.duration, start_balance=args.balance, reset_balance=args.reset_balance,
+              port=None if args.no_dashboard else args.port, open_browser=args.open,
+              use_ws_books=not args.no_ws_books, strict_k=not args.allow_approx_k,
+              size_pct=pct if any(pct) else None)
+
+
+def cmd_demo(args):
+    from .demo import run_demo
+    from .paper import parse_markets
+
+    run_demo(parse_markets(args.markets), speed=args.speed, port=args.port, open_browser=args.open,
+             duration_s=args.duration)
 
 
 def cmd_replay(args):
@@ -121,6 +134,8 @@ def main(argv=None):
         p.add_argument("--no-pair-lock", action="store_true")
         p.add_argument("--min-tau", type=float, default=20.0)
         p.add_argument("--max-tau", type=float, default=840.0)
+        p.add_argument("--min-price", type=float, default=0.03, help="no value entries below this ask")
+        p.add_argument("--max-price", type=float, default=0.97, help="no value entries above this ask")
 
     p = sub.add_parser("fit"); data_args(p)
     p.add_argument("--spec", default="ext_HAR_t", choices=["tweet_HAR_t", "ext_HAR_t"])
@@ -142,6 +157,12 @@ def main(argv=None):
     p = sub.add_parser("paper"); strat_args(p)
     p.add_argument("--model", default="models/model.json")
     p.add_argument("--asset", default="btc"); p.add_argument("--window", default="15m", choices=["5m", "15m"])
+    p.add_argument("--markets", help="varios a la vez, p. ej. btc-15m,btc-5m,eth-15m (sustituye a --asset/--window)")
+    p.add_argument("--max-trade-pct", type=float, help="tope por orden en %% del saldo (sustituye a --max-trade)")
+    p.add_argument("--max-market-pct", type=float, help="tope por mercado en %% del saldo (sustituye a --max-market)")
+    p.add_argument("--allow-approx-k", action="store_true",
+                   help="operar aunque el precio a batir sea aproximado (entrada a mitad de ventana)")
+    p.add_argument("--no-ws-books", action="store_true", help="leer los books por REST (1/s) en vez de websocket")
     p.add_argument("--out", default="runs"); p.add_argument("--record", action="store_true")
     p.add_argument("--no-chainlink", action="store_true")
     p.add_argument("--balance", type=float, default=1000.0, help="saldo ficticio inicial (solo al crear la cuenta)")
@@ -150,6 +171,12 @@ def main(argv=None):
     p.add_argument("--open", action="store_true", help="abre el panel en el navegador")
     p.add_argument("--no-dashboard", action="store_true")
     p.add_argument("--duration", type=float, help="stop after N seconds"); p.set_defaults(fn=cmd_paper)
+
+    p = sub.add_parser("demo", help="panel con datos inventados, sin red (para trabajar la estética)")
+    p.add_argument("--markets", default="btc-15m,btc-5m,eth-15m,sol-15m,xrp-15m")
+    p.add_argument("--speed", type=float, default=1.0, help="acelera las ventanas (10 = una de 15 min dura 90 s)")
+    p.add_argument("--port", type=int, default=8765); p.add_argument("--open", action="store_true")
+    p.add_argument("--duration", type=float); p.set_defaults(fn=cmd_demo)
 
     p = sub.add_parser("replay"); data_args(p); strat_args(p)
     p.add_argument("--hf-root", required=True, help="local clone of polydata5/polymarket-updown-5m-ws")
