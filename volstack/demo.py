@@ -1,6 +1,6 @@
 """Demo mode: the live dashboard fed with synthetic data. No network, no real prices.
 
-    python -m volstack demo --open              # same panel, made-up markets
+    python -m volstack demo --open              # same panel, made-up markets, on :8766
     python -m volstack demo --speed 10 --open   # 15-min windows last 90 s (see settlements fast)
 
 Meant for working on the panel (dashboard.html) anywhere, including machines
@@ -139,7 +139,7 @@ class DemoRunner(MarketRunner):
 
 
 class DemoTrader(PaperTrader):
-    def __init__(self, markets, speed=1.0, port=8765, open_browser=False, balance=335_000.0, seed=None):
+    def __init__(self, markets, speed=1.0, port=8766, open_browser=False, balance=335_000.0, seed=None):
         cfg = StrategyConfig(min_edge=0.03, max_trade_usd=balance * 0.01, max_market_usd=balance * 0.03)
         out = tempfile.mkdtemp(prefix="volstack_demo_")
         super().__init__(None, cfg, markets=markets, out_dir=out, use_chainlink=False, use_ws_books=False,
@@ -169,7 +169,7 @@ class DemoTrader(PaperTrader):
             await runner.cleanup()
 
 
-def run_demo(markets, speed=1.0, port=8765, open_browser=False, duration_s=None):
+def run_demo(markets, speed=1.0, port=8766, open_browser=False, duration_s=None):
     t = DemoTrader(markets, speed=speed, port=port, open_browser=open_browser)
     try:
         asyncio.run(t.run(duration_s))

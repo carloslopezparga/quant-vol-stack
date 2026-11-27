@@ -196,7 +196,8 @@ def main(argv=None):
     p = sub.add_parser("demo", help="panel con datos inventados, sin red (para trabajar la estética)")
     p.add_argument("--markets", default="btc-15m,btc-5m,eth-15m,sol-15m,xrp-15m")
     p.add_argument("--speed", type=float, default=1.0, help="acelera las ventanas (10 = una de 15 min dura 90 s)")
-    p.add_argument("--port", type=int, default=8765); p.add_argument("--open", action="store_true")
+    p.add_argument("--port", type=int, default=8766, help="8766 para no chocar con el simulador real (8765)")
+    p.add_argument("--open", action="store_true")
     p.add_argument("--duration", type=float); p.set_defaults(fn=cmd_demo)
 
     p = sub.add_parser("replay"); data_args(p); strat_args(p)
