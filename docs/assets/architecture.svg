@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 470" width="1280" height="470" role="img" aria-label="Pipeline: BTC bars to realized-variance features, one HAR fit per horizon, variance to close, Student-t probability of Up, then value and pair-lock rules against the order book, fractional Kelly sizing and a paper fill settled on the 60-second TWAP.">
+<style>text{font-family:ui-monospace,'SFMono-Regular','JetBrains Mono',Menlo,Consolas,'Liberation Mono',monospace}
+.flow{animation:flow 1.6s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-32}}
+.node{animation:node 2.4s ease-in-out infinite}
+@keyframes node{0%,100%{opacity:.35}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.flow,.node{animation:none}}
+</style>
+<rect x=".5" y=".5" width="1279" height="469" rx="8" fill="#0b0f14" stroke="#222b36"/>
+<pattern id="gd" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#18202a"/></pattern>
+<rect x="1" y="46" width="1278" height="423" fill="url(#gd)" opacity=".7"/>
+<text x="24" y="29" font-size="15" fill="#e6edf3">Pipeline · runs every second</text>
+<text x="1256" y="29" font-size="13" fill="#8b949e" text-anchor="end">read-only market data → paper fills · no keys, no orders</text>
+<line x1="0" y1="44.5" x2="1280" y2="44.5" stroke="#222b36"/>
+<path d="M220 140C265.5 140 265.5 105 311 105" fill="none" stroke="#58a6ff" stroke-opacity=".28" stroke-width="1.5"/><path class="flow" d="M220 140C265.5 140 265.5 105 311 105" fill="none" stroke="#58a6ff" stroke-width="2" stroke-dasharray="3 13" style="animation-duration:1.6s;animation-delay:-0.0s"/>
+<path d="M359 105C405 105 428 92 470 92" fill="none" stroke="#3fb950" stroke-opacity=".13"/>
+<path d="M359 105C405 105 428 123 470 123" fill="none" stroke="#3fb950" stroke-opacity=".13"/>
+<path d="M359 105C405 105 428 154 470 154" fill="none" stroke="#3fb950" stroke-opacity=".13"/>
+<path d="M359 105C405 105 428 185 470 185" fill="none" stroke="#3fb950" stroke-opacity=".13"/>
+<path d="M359 105C405 105 428 216 470 216" fill="none" stroke="#3fb950" stroke-opacity=".13"/>
+<path d="M359 105C405 105 428 247 470 247" fill="none" stroke="#3fb950" stroke-opacity=".13"/>
+<path d="M359 105C405 105 428 278 470 278" fill="none" stroke="#3fb950" stroke-opacity=".13"/>
+<path d="M359 105C405 105 428 293.5 470 293.5" fill="none" stroke="#3fb950" stroke-opacity=".13"/>
+<path d="M220 140C265.5 140 265.5 165 311 165" fill="none" stroke="#58a6ff" stroke-opacity=".28" stroke-width="1.5"/><path class="flow" d="M220 140C265.5 140 265.5 165 311 165" fill="none" stroke="#58a6ff" stroke-width="2" stroke-dasharray="3 13" style="animation-duration:1.6s;animation-delay:-0.3s"/>
+<path d="M359 165C405 165 428 92 470 92" fill="none" stroke="#3fb950" stroke-opacity=".13"/>
+<path d="M359 165C405 165 428 107.5 470 107.5" fill="none" stroke="#3fb950" stroke-opacity=".13"/>
+<path d="M359 165C405 165 428 138.5 470 138.5" fill="none" stroke="#3fb950" stroke-opacity=".13"/>
+<path d="M359 165C405 165 428 169.5 470 169.5" fill="none" stroke="#3fb950" stroke-opacity=".13"/>
+<path d="M359 165C405 165 428 200.5 470 200.5" fill="none" stroke="#3fb950" stroke-opacity=".13"/>
+<path d="M359 165C405 165 428 231.5 470 231.5" fill="none" stroke="#3fb950" stroke-opacity=".13"/>
+<path d="M359 165C405 165 428 262.5 470 262.5" fill="none" stroke="#3fb950" stroke-opacity=".13"/>
+<path d="M359 165C405 165 428 293.5 470 293.5" fill="none" stroke="#3fb950" stroke-opacity=".13"/>
+<path d="M220 140C265.5 140 265.5 225 311 225" fill="none" stroke="#58a6ff" stroke-opacity=".28" stroke-width="1.5"/><path class="flow" d="M220 140C265.5 140 265.5 225 311 225" fill="none" stroke="#58a6ff" stroke-width="2" stroke-dasharray="3 13" style="animation-duration:1.6s;animation-delay:-0.6s"/>
+<path d="M359 225C405 225 428 92 470 92" fill="none" stroke="#3fb950" stroke-opacity=".13"/>
+<path d="M359 225C405 225 428 123 470 123" fill="none" stroke="#3fb950" stroke-opacity=".13"/>
+<path d="M359 225C405 225 428 154 470 154" fill="none" stroke="#3fb950" stroke-opacity=".13"/>
+<path d="M359 225C405 225 428 185 470 185" fill="none" stroke="#3fb950" stroke-opacity=".13"/>
+<path d="M359 225C405 225 428 216 470 216" fill="none" stroke="#3fb950" stroke-opacity=".13"/>
+<path d="M359 225C405 225 428 247 470 247" fill="none" stroke="#3fb950" stroke-opacity=".13"/>
+<path d="M359 225C405 225 428 278 470 278" fill="none" stroke="#3fb950" stroke-opacity=".13"/>
+<path d="M359 225C405 225 428 293.5 470 293.5" fill="none" stroke="#3fb950" stroke-opacity=".13"/>
+<path d="M486 92C538 92 508 195 562 195" fill="none" stroke="#3fb950" stroke-opacity=".16"/>
+<path d="M486 107.5C538 107.5 508 195 562 195" fill="none" stroke="#3fb950" stroke-opacity=".16"/>
+<path d="M486 123C538 123 508 195 562 195" fill="none" stroke="#3fb950" stroke-opacity=".16"/>
+<path d="M486 138.5C538 138.5 508 195 562 195" fill="none" stroke="#3fb950" stroke-opacity=".16"/>
+<path d="M486 154C538 154 508 195 562 195" fill="none" stroke="#3fb950" stroke-opacity=".16"/>
+<path d="M486 169.5C538 169.5 508 195 562 195" fill="none" stroke="#3fb950" stroke-opacity=".16"/>
+<path d="M486 185C538 185 508 195 562 195" fill="none" stroke="#3fb950" stroke-opacity=".16"/>
+<path d="M486 200.5C538 200.5 508 195 562 195" fill="none" stroke="#3fb950" stroke-opacity=".16"/>
+<path d="M486 216C538 216 508 195 562 195" fill="none" stroke="#3fb950" stroke-opacity=".16"/>
+<path d="M486 231.5C538 231.5 508 195 562 195" fill="none" stroke="#3fb950" stroke-opacity=".16"/>
+<path d="M486 247C538 247 508 195 562 195" fill="none" stroke="#3fb950" stroke-opacity=".16"/>
+<path d="M486 262.5C538 262.5 508 195 562 195" fill="none" stroke="#3fb950" stroke-opacity=".16"/>
+<path d="M486 278C538 278 508 195 562 195" fill="none" stroke="#3fb950" stroke-opacity=".16"/>
+<path d="M486 293.5C538 293.5 508 195 562 195" fill="none" stroke="#3fb950" stroke-opacity=".16"/>
+<path d="M694 195C709 195 709 195 724 195" fill="none" stroke="#3fb950" stroke-opacity=".28" stroke-width="1.5"/><path class="flow" d="M694 195C709 195 709 195 724 195" fill="none" stroke="#3fb950" stroke-width="2" stroke-dasharray="3 13" style="animation-duration:1.2s;animation-delay:-0.0s"/>
+<path d="M856 195C883 195 883 195 910 195" fill="none" stroke="#3fb950" stroke-opacity=".28" stroke-width="1.5"/><path class="flow" d="M856 195C883 195 883 195 910 195" fill="none" stroke="#3fb950" stroke-width="2" stroke-dasharray="3 13" style="animation-duration:1.2s;animation-delay:-0.4s"/>
+<path d="M220 255C360 330 720 330 790 222" fill="none" stroke="#58a6ff" stroke-opacity=".28" stroke-width="1.5"/><path class="flow" d="M220 255C360 330 720 330 790 222" fill="none" stroke="#58a6ff" stroke-width="2" stroke-dasharray="3 13" style="animation-duration:2.2s"/>
+<path d="M986 195C1004 195 1004 125 1022 125" fill="none" stroke="#e3b341" stroke-opacity=".28" stroke-width="1.5"/><path class="flow" d="M986 195C1004 195 1004 125 1022 125" fill="none" stroke="#e3b341" stroke-width="2" stroke-dasharray="3 13" style="animation-duration:1.4s;animation-delay:-1.2s"/>
+<path d="M986 195C1004 195 1004 215 1022 215" fill="none" stroke="#e3b341" stroke-opacity=".28" stroke-width="1.5"/><path class="flow" d="M986 195C1004 195 1004 215 1022 215" fill="none" stroke="#e3b341" stroke-width="2" stroke-dasharray="3 13" style="animation-duration:1.4s;animation-delay:-2.1s"/>
+<path d="M220 380C520 380 640 420 900 420H996Q1004 420 1004 412V145Q1004 137 1012 137H1022M1004 227H1022M1004 407H1022" fill="none" stroke="#58a6ff" stroke-opacity=".28" stroke-width="1.5"/><path class="flow" d="M220 380C520 380 640 420 900 420H996Q1004 420 1004 412V145Q1004 137 1012 137H1022M1004 227H1022M1004 407H1022" fill="none" stroke="#58a6ff" stroke-width="2" stroke-dasharray="3 13" style="animation-duration:2.6s"/>
+<path d="M1242 125H1252Q1258 125 1258 131V299Q1258 305 1252 305H1242M1242 215H1258" fill="none" stroke="#e3b341" stroke-opacity=".28" stroke-width="1.5"/><path class="flow" d="M1242 125H1252Q1258 125 1258 131V299Q1258 305 1252 305H1242M1242 215H1258" fill="none" stroke="#e3b341" stroke-width="2" stroke-dasharray="3 13"/>
+<path d="M1132 331V369" stroke="#3fb950" stroke-opacity=".3" stroke-width="1.5"/><path class="flow" d="M1132 331V369" stroke="#3fb950" stroke-width="2" stroke-dasharray="3 13"/>
+<rect x="40" y="115" width="180" height="50" rx="5" fill="#0e131a" stroke="#58a6ff" stroke-width="1.5"/><text x="130" y="137" font-size="15" font-weight="600" fill="#e6edf3" text-anchor="middle">BTC 1-min bars</text><text x="130" y="156" font-size="12" fill="#8b949e" text-anchor="middle">Binance · Chainlink</text>
+<rect x="40" y="230" width="180" height="50" rx="5" fill="#0e131a" stroke="#58a6ff" stroke-width="1.5"/><text x="130" y="252" font-size="15" font-weight="600" fill="#e6edf3" text-anchor="middle">S · K · time left</text><text x="130" y="271" font-size="12" fill="#8b949e" text-anchor="middle">window state</text>
+<rect x="40" y="355" width="180" height="50" rx="5" fill="#0e131a" stroke="#58a6ff" stroke-width="1.5"/><text x="130" y="377" font-size="15" font-weight="600" fill="#e6edf3" text-anchor="middle">Order book</text><text x="130" y="396" font-size="12" fill="#8b949e" text-anchor="middle">Polymarket Up / Down</text>
+<circle cx="335" cy="105" r="24" fill="#0e131a" stroke="#58a6ff" stroke-width="1.5"/><text x="335" y="110" font-size="13" font-weight="600" fill="#e6edf3" text-anchor="middle">RV1</text>
+<circle cx="335" cy="165" r="24" fill="#0e131a" stroke="#58a6ff" stroke-width="1.5"/><text x="335" y="170" font-size="13" font-weight="600" fill="#e6edf3" text-anchor="middle">RV5</text>
+<circle cx="335" cy="225" r="24" fill="#0e131a" stroke="#58a6ff" stroke-width="1.5"/><text x="335" y="230" font-size="13" font-weight="600" fill="#e6edf3" text-anchor="middle">RV15</text>
+<text x="335" y="72" font-size="12" fill="#8b949e" text-anchor="middle">Garman–Klass RV</text>
+<circle cx="478" cy="92" r="6" fill="#0b0f14" stroke="#3fb950" stroke-width="1.5"/><circle class="node" cx="478" cy="92" r="3" fill="#3fb950" style="animation-delay:-0.00s"/>
+<circle cx="478" cy="107.5" r="6" fill="#0b0f14" stroke="#3fb950" stroke-width="1.5"/><circle class="node" cx="478" cy="107.5" r="3" fill="#3fb950" style="animation-delay:-0.17s"/>
+<circle cx="478" cy="123" r="6" fill="#0b0f14" stroke="#3fb950" stroke-width="1.5"/><circle class="node" cx="478" cy="123" r="3" fill="#3fb950" style="animation-delay:-0.34s"/>
+<circle cx="478" cy="138.5" r="6" fill="#0b0f14" stroke="#3fb950" stroke-width="1.5"/><circle class="node" cx="478" cy="138.5" r="3" fill="#3fb950" style="animation-delay:-0.51s"/>
+<circle cx="478" cy="154" r="6" fill="#0b0f14" stroke="#3fb950" stroke-width="1.5"/><circle class="node" cx="478" cy="154" r="3" fill="#3fb950" style="animation-delay:-0.68s"/>
+<circle cx="478" cy="169.5" r="6" fill="#0b0f14" stroke="#3fb950" stroke-width="1.5"/><circle class="node" cx="478" cy="169.5" r="3" fill="#3fb950" style="animation-delay:-0.85s"/>
+<circle cx="478" cy="185" r="6" fill="#0b0f14" stroke="#3fb950" stroke-width="1.5"/><circle class="node" cx="478" cy="185" r="3" fill="#3fb950" style="animation-delay:-1.02s"/>
+<circle cx="478" cy="200.5" r="6" fill="#0b0f14" stroke="#3fb950" stroke-width="1.5"/><circle class="node" cx="478" cy="200.5" r="3" fill="#3fb950" style="animation-delay:-1.19s"/>
+<circle cx="478" cy="216" r="6" fill="#0b0f14" stroke="#3fb950" stroke-width="1.5"/><circle class="node" cx="478" cy="216" r="3" fill="#3fb950" style="animation-delay:-1.36s"/>
+<circle cx="478" cy="231.5" r="6" fill="#0b0f14" stroke="#3fb950" stroke-width="1.5"/><circle class="node" cx="478" cy="231.5" r="3" fill="#3fb950" style="animation-delay:-1.53s"/>
+<circle cx="478" cy="247" r="6" fill="#0b0f14" stroke="#3fb950" stroke-width="1.5"/><circle class="node" cx="478" cy="247" r="3" fill="#3fb950" style="animation-delay:-1.70s"/>
+<circle cx="478" cy="262.5" r="6" fill="#0b0f14" stroke="#3fb950" stroke-width="1.5"/><circle class="node" cx="478" cy="262.5" r="3" fill="#3fb950" style="animation-delay:-1.87s"/>
+<circle cx="478" cy="278" r="6" fill="#0b0f14" stroke="#3fb950" stroke-width="1.5"/><circle class="node" cx="478" cy="278" r="3" fill="#3fb950" style="animation-delay:-2.04s"/>
+<circle cx="478" cy="293.5" r="6" fill="#0b0f14" stroke="#3fb950" stroke-width="1.5"/><circle class="node" cx="478" cy="293.5" r="3" fill="#3fb950" style="animation-delay:-2.21s"/>
+<text x="464" y="96" font-size="11" fill="#8b949e" text-anchor="end">τ=1</text>
+<text x="464" y="297.5" font-size="11" fill="#8b949e" text-anchor="end">τ=14</text>
+<text x="508" y="72" font-size="12" fill="#8b949e" text-anchor="middle">HAR · one fit per horizon</text>
+<rect x="562" y="169" width="132" height="52" rx="5" fill="#0e131a" stroke="#3fb950" stroke-width="1.5"/><text x="628" y="192" font-size="15" font-weight="600" fill="#e6edf3" text-anchor="middle">σ²(τ) to close</text><text x="628" y="211" font-size="12" fill="#8b949e" text-anchor="middle">Duan smearing</text>
+<rect x="724" y="169" width="132" height="52" rx="5" fill="#0e131a" stroke="#3fb950" stroke-width="1.5"/><text x="790" y="192" font-size="15" font-weight="600" fill="#e6edf3" text-anchor="middle">Student-t</text><text x="790" y="211" font-size="12" fill="#8b949e" text-anchor="middle">ν, c per horizon</text>
+<circle cx="948" cy="195" r="46" fill="#3fb950" fill-opacity=".06" class="node"/><circle cx="948" cy="195" r="38" fill="#12261a" stroke="#3fb950" stroke-width="2"/><text x="948" y="201" font-size="17" font-weight="700" fill="#3fb950" text-anchor="middle">P(Up)</text>
+<rect x="1022" y="99" width="220" height="52" rx="5" fill="#1a170c" stroke="#e3b341" stroke-width="1.5"/><text x="1132" y="122" font-size="15" font-weight="600" fill="#e6edf3" text-anchor="middle">Value rule</text><text x="1132" y="141" font-size="12" fill="#8b949e" text-anchor="middle">P − ask − fee ≥ thr</text>
+<rect x="1022" y="189" width="220" height="52" rx="5" fill="#1a170c" stroke="#e3b341" stroke-width="1.5"/><text x="1132" y="212" font-size="15" font-weight="600" fill="#e6edf3" text-anchor="middle">Pair lock</text><text x="1132" y="231" font-size="12" fill="#8b949e" text-anchor="middle">cost ≤ 1 − margin</text>
+<rect x="1022" y="279" width="220" height="52" rx="5" fill="#1a170c" stroke="#e3b341" stroke-width="1.5"/><text x="1132" y="302" font-size="15" font-weight="600" fill="#e6edf3" text-anchor="middle">Kelly sizing</text><text x="1132" y="321" font-size="12" fill="#8b949e" text-anchor="middle">trade · market caps</text>
+<rect x="1022" y="369" width="220" height="52" rx="5" fill="#12261a" stroke="#3fb950" stroke-width="1.5"/><text x="1132" y="392" font-size="15" font-weight="600" fill="#e6edf3" text-anchor="middle">Paper fill</text><text x="1132" y="411" font-size="12" fill="#8b949e" text-anchor="middle">settles on 60s TWAP</text>
+<rect x="1068" y="429" width="128" height="18" rx="3" fill="none" stroke="#e3b341"/><text x="1132" y="442" font-size="11" fill="#e3b341" text-anchor="middle">PAPER · FAKE MONEY</text>
+<rect x="700" y="409" width="196" height="22" rx="3" fill="#0b0f14" stroke="#3a4452"/><text x="798" y="424" font-size="12" fill="#8b949e" text-anchor="middle">taker fee 0.07·p·(1−p)</text>
+<circle cx="29" cy="448" r="4" fill="#58a6ff"/><text x="38" y="452" font-size="12" fill="#8b949e">market data</text>
+<circle cx="144.2" cy="448" r="4" fill="#3fb950"/><text x="153.2" y="452" font-size="12" fill="#8b949e">model</text>
+<circle cx="216.2" cy="448" r="4" fill="#e3b341"/><text x="225.2" y="452" font-size="12" fill="#8b949e">decision</text>
+</svg>
