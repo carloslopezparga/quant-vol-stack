@@ -10,6 +10,14 @@
 <img alt="venue: Polymarket BTC Up/Down" src="https://img.shields.io/badge/venue-Polymarket%20BTC%20Up%2FDown-58A6FF?style=flat-square&labelColor=0B0F14">
 </p>
 
+<p align="center">
+<a href="#simulator"><kbd>F1</kbd> Simulator</a> &nbsp;·&nbsp;
+<a href="#how-it-works"><kbd>F2</kbd> Model</a> &nbsp;·&nbsp;
+<a href="#results"><kbd>F3</kbd> Results</a> &nbsp;·&nbsp;
+<a href="#quick-start"><kbd>F4</kbd> Run it</a> &nbsp;·&nbsp;
+<a href="#known-limitations"><kbd>F5</kbd> Limits</a>
+</p>
+
 A pricing model and simulator for Polymarket's short-dated **"Bitcoin Up or Down"** markets
 (5- and 15-minute windows). A HAR model forecasts how much BTC can move before the window
 closes; a Student-t turns that forecast into a probability of *Up*; the strategy compares it
@@ -38,24 +46,9 @@ Polymarket's resolution and updates a persistent fake-money balance.
 
 ## How it works
 
-```mermaid
-%%{init: {'theme':'base','themeVariables':{'primaryColor':'#0e131a','primaryTextColor':'#e6edf3','primaryBorderColor':'#3a4452','lineColor':'#8b949e','textColor':'#e6edf3','edgeLabelBackground':'#0b0f14'}}}%%
-flowchart LR
-  A["BTC 1-min bars<br/>RV over 1 · 5 · 15 min"] --> C["HAR<br/>variance to close"]
-  C --> D["Student-t<br/>P(Up)"]
-  S["S · K · time left"] --> D
-  D --> E{"edge after fee<br/>≥ threshold?"}
-  O["Order book<br/>Up / Down"] --> E
-  E -- yes --> F["Simulated fill<br/>settles on 60-s TWAP"]
-  classDef feed fill:#0b0f14,stroke:#58a6ff,stroke-width:1.5px,color:#e6edf3
-  classDef model fill:#0e131a,stroke:#3fb950,stroke-width:1.5px,color:#e6edf3
-  classDef gate fill:#1f1a0b,stroke:#e3b341,stroke-width:1.5px,color:#e3b341
-  classDef exec fill:#12261a,stroke:#3fb950,stroke-width:1.5px,color:#3fb950
-  class A,S,O feed
-  class C,D model
-  class E gate
-  class F exec
-```
+<p align="center">
+<img src="docs/assets/architecture.svg" alt="Pipeline: BTC 1-minute bars give Garman–Klass realized variance over 1, 5 and 15 minutes; one HAR fit per horizon forecasts variance to the close; a Student-t turns it into P(Up); value and pair-lock rules compare it with the order book after the taker fee; fractional Kelly sizes the order; a paper fill settles on the 60-second TWAP." width="100%">
+</p>
 
 **1 · HAR volatility** ([Corsi, 2009](https://doi.org/10.1093/jjfinec/nbp001)), one regression per horizon τ = 1…14 min:
 
@@ -84,14 +77,29 @@ Sizing: fractional Kelly with hard per-trade and per-market caps.
 Walk-forward on real BTC/USD 1-minute data (Apr 2025 → Nov 2026), refitted monthly on data
 strictly before each test month. **1.51 M** out-of-sample decisions. Lower log loss = better probabilities.
 
-| Market | Model | Log loss | vs. constant vol |
-|---|---|---:|---:|
-| 15 min | constant-vol normal | 0.4772 | — |
-| 15 min | EWMA vol + normal | 0.4717 | −1.1 % |
-| 15 min | **HAR(1,5,15) + Student-t** | **0.4489** | **−5.9 %** |
-| 15 min | extended HAR + Student-t | 0.4480 | −6.1 % |
-| 5 min | constant-vol normal | 0.4629 | — |
-| 5 min | **HAR(1,5,15) + Student-t** | **0.4312** | **−6.9 %** |
+<p align="center">
+<img src="docs/assets/results.svg" alt="Results board. Log loss, out of sample: 15-minute markets (813,414 decisions) extended HAR + Student-t 0.4480 (−6.13%), HAR(1,5,15) + Student-t 0.4489 (−5.93%), extended HAR + normal 0.4627 (−3.04%), EWMA + normal 0.4717 (−1.15%), constant-vol normal 0.4772; 5-minute markets (697,220 decisions) 0.4304 (−7.02%), 0.4312 (−6.86%), 0.4444 (−4.01%), 0.4504 (−2.70%), 0.4629. Fitted per horizon: tail index ν from 3.04 at 1 minute to 4.24 at 14; HAR R² from 0.553 to 0.764. Taker fee 0.07·p·(1−p), 1.75¢ at 50¢." width="100%">
+</p>
+
+<details>
+<summary>Full table (log loss and Brier, both markets)</summary>
+
+| Market | Model | Decisions | Log loss | Brier | vs. constant vol |
+|---|---|---:|---:|---:|---:|
+| 15 min | constant-vol normal | 813,414 | 0.4772 | 0.1545 | — |
+| 15 min | EWMA vol + normal | 813,414 | 0.4717 | 0.1518 | −1.15 % |
+| 15 min | extended HAR + normal | 813,414 | 0.4627 | 0.1507 | −3.04 % |
+| 15 min | **HAR(1,5,15) + Student-t** | 813,414 | **0.4489** | 0.1496 | **−5.93 %** |
+| 15 min | extended HAR + Student-t | 813,414 | 0.4480 | 0.1494 | −6.13 % |
+| 5 min | constant-vol normal | 697,220 | 0.4629 | 0.1487 | — |
+| 5 min | EWMA vol + normal | 697,220 | 0.4504 | 0.1440 | −2.70 % |
+| 5 min | extended HAR + normal | 697,220 | 0.4444 | 0.1432 | −4.01 % |
+| 5 min | **HAR(1,5,15) + Student-t** | 697,220 | **0.4312** | 0.1426 | **−6.86 %** |
+| 5 min | extended HAR + Student-t | 697,220 | 0.4304 | 0.1424 | −7.02 % |
+
+Source: `reports/backtest_report.html`.
+
+</details>
 
 <p align="center">
   <img src="docs/assets/logloss_by_tau.png" alt="Log-loss improvement by minutes left: HAR + Student-t improves about 10% one minute before the close and 2% at fourteen minutes" width="64%">
