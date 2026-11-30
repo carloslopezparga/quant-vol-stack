@@ -94,7 +94,7 @@ class DemoRunner(MarketRunner):
                 eng.on_fill(self, self._mkt, fill, tau, now)
         if now - self._last_series >= SERIES_EVERY_S:
             self._last_series = now
-            self.series.append([round(now, 2), _r(self.S, 2 if self.S > 100 else 6), round(p, 4), _r(mid)])
+            self.series.append([round(now, 2), _r(self.S, 2 if self.S > 100 else 6), round(p, 4), _r(mid), _r(eu), _r(ed)])
         digits = 2 if self.S > 100 else 5
         self.state = {
             "key": self.key, "asset": self.asset.upper(), "window": self.window, "status": "operando",
@@ -132,6 +132,7 @@ class DemoRunner(MarketRunner):
         self.k_src = "chainlink"
         self.slug = f"{self.asset}-updown-{self.window}-demo{self.n}"
         self._mkt = type("M", (), {"slug": self.slug})()
+        self._archive()
         self.series.clear()
         self._trades.clear()
         self._last_series = 0.0
@@ -139,6 +140,8 @@ class DemoRunner(MarketRunner):
 
 
 class DemoTrader(PaperTrader):
+    mode = "demo"
+
     def __init__(self, markets, speed=1.0, port=8766, open_browser=False, balance=335_000.0, seed=None):
         cfg = StrategyConfig(min_edge=0.03, max_trade_usd=balance * 0.01, max_market_usd=balance * 0.03)
         out = tempfile.mkdtemp(prefix="volstack_demo_")

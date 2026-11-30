@@ -45,9 +45,13 @@ from .pricing import twap_expected_log
 from .strategy import Position, StrategyConfig, decide, execute
 
 DASHBOARD_HTML = Path(__file__).with_name("dashboard.html")
+DASHBOARD_GLASS = Path(__file__).with_name("dashboard_glass.html")  # the previous look, kept at /glass
+SETTLED_SENT = 200     # settled markets sent to the panel (its statistics use them)
 TICK_S = 0.25          # decision loop
 PUSH_S = 0.25          # dashboard push
 SERIES_EVERY_S = 0.5   # chart resolution
+PAST_WINDOWS = 10      # finished windows kept per market for the panel's torus
+PAST_POINTS = 110      # points kept of each one
 K_TRUSTED = ("chainlink", "polymarket")
 # Polymarket's priceToBeat / finalPrice are a ~60 s Chainlink average up to the boundary, not
 # the spot at it (edge study: spot is off by ~$30 on BTC, the 60 s average by <1 bp).
@@ -151,7 +155,8 @@ class MarketRunner:
         self.next_ptb_try = 0.0
         self._rest_books = (0.0, None, None)
         self._twap: list = []
-        self.series: deque = deque(maxlen=int(self.W / SERIES_EVERY_S) + 120)  # [t, S, p, mid_up]
+        self.series: deque = deque(maxlen=int(self.W / SERIES_EVERY_S) + 120)  # [t, S, p, mid_up, edge_up, edge_dn]
+        self.past: deque = deque(maxlen=PAST_WINDOWS)  # thinned [t, p, mid_up] of the windows already closed
         self._last_series = 0.0
         self._last_tick_log = 0.0
         self.state: dict = {"key": self.key, "asset": asset.upper(), "window": window, "status": "arrancando"}
@@ -160,6 +165,12 @@ class MarketRunner:
         self.fill_edges: dict = {}
 
     # ------------------------------------------------------------ helpers
+    def _archive(self):
+        """Keep a thinned copy of the window that ends, so a panel opened later still draws it."""
+        pts = [x for x in self.series if x[2] is not None]
+        if len(pts) >= 8:
+            self.past.append([[x[0], x[2], x[3]] for x in pts[::max(1, len(pts) // PAST_POINTS)]])
+
     def _bars_df(self) -> pd.DataFrame:
         live = pd.DataFrame(list(self.binance.bars), columns=["t", "open", "high", "low", "close", "volume"])
         if len(live):
@@ -240,6 +251,7 @@ class MarketRunner:
         self.cur_start, self.market, self.pos = start, None, Position()
         self.K, self.k_src = None, None
         self._twap, self._rest_books = [], (0.0, None, None)
+        self._archive()
         self.series.clear()
         self.ladder, self.pos_state = {}, {}
         self.state = {"key": self.key, "asset": self.asset.upper(), "window": self.window,
@@ -339,7 +351,7 @@ class MarketRunner:
         mid_up = (bu.best_ask + bu.best_bid) / 2 if liquid else None  # an empty book has no meaningful mid
         if now - self._last_series >= SERIES_EVERY_S:
             self._last_series = now
-            self.series.append([round(now, 2), _r(S, 2 if S > 100 else 6), round(p, 4), _r(mid_up)])
+            self.series.append([round(now, 2), _r(S, 2 if S > 100 else 6), round(p, 4), _r(mid_up), _r(eu), _r(ed)])
         if eng.record is not None and now - self._last_tick_log >= 1:
             eng.record.write(json.dumps({"ts": now, "slug": m.slug, "S": S, "src": s_src, "K": self.K,
                                          "up_asks": bu.asks[:10], "up_bids": bu.bids[:10],
@@ -386,11 +398,16 @@ class MarketRunner:
         ser = list(self.series)
         if series_since is not None:
             ser = [x for x in ser if x[0] > series_since]
-        return {"state": self.state, "position": self.pos_state, "ladder": self.ladder,
-                "series": ser, "trades": self.trades(trades_since)}
+        out = {"state": self.state, "position": self.pos_state, "ladder": self.ladder,
+               "series": ser, "trades": self.trades(trades_since)}
+        if series_since is None:  # full view only: afterwards the panel archives the windows it sees close
+            out["past"] = list(self.past)
+        return out
 
 
 class PaperTrader:
+    mode = "paper"  # "demo" in DemoTrader: the panel then says the data is made up
+
     def __init__(self, model: VolStackModel, cfg: StrategyConfig, asset="btc", window="15m",
                  markets: list[tuple[str, str]] | None = None, models: dict | None = None,
                  out_dir="runs", record=False, use_chainlink=True, start_balance=1000.0,
@@ -465,7 +482,11 @@ class PaperTrader:
     def on_fill(self, r: MarketRunner, m, fill, tau_s, now):
         row = {"ts": now, "market": r.key, "slug": m.slug, "tau_s": round(tau_s, 1), **asdict(fill)}
         self.fills.write(row)
-        self.fill_log.append({"id": self._next(), **{k: (_r(v) if isinstance(v, float) else v) for k, v in row.items()}})
+        pos = r.pos
+        after = {} if pos is None else {"up": _r(pos.up, 2), "dn": _r(pos.dn, 2),
+                                         "up_avg": _r(pos.avg("UP")), "dn_avg": _r(pos.avg("DOWN"))}
+        self.fill_log.append({"id": self._next(), **{k: (_r(v) if isinstance(v, float) else v) for k, v in row.items()},
+                              **after})
         self.say(f"[{r.key}] COMPRA {fill.side} {fill.shares:,.1f} acc @ {fill.avg_price:.3f} "
                  f"coste ${fill.cost:,.2f} edge {fill.edge:+.3f} ({fill.reason})")
 
@@ -491,12 +512,12 @@ class PaperTrader:
     def snapshot(self) -> dict:
         """Full state (also the first websocket message)."""
         return {
-            "type": "full", "now": time.time(), "started": self.started, "seq": self._seq,
+            "type": "full", "mode": self.mode, "now": time.time(), "started": self.started, "seq": self._seq,
             "feeds": self.feeds(), "cfg": self._cfg_view(), "account": self._account_view(),
             "markets": [r.view() for r in self.runners],
             "pending": [{"slug": k, "market": v["key"], "spent": _r(v["pos"].spent, 2)} for k, v in self.pending.items()],
             "equity": list(self.equity_hist), "equity_curve": self.account.equity_curve[-500:],
-            "fills": list(self.fill_log)[-80:], "settlements": self.account.settled[-60:],
+            "fills": list(self.fill_log)[-200:], "settlements": self.account.settled[-SETTLED_SENT:],
             "log": list(self.log)[-80:],
         }
 
@@ -528,7 +549,7 @@ class PaperTrader:
         n = len(self.account.settled)
         if n != cur.get("settled"):
             cur["settled"] = n
-            out["settlements"] = self.account.settled[-60:]
+            out["settlements"] = self.account.settled[-SETTLED_SENT:]
             out["equity_curve"] = self.account.equity_curve[-500:]
         return out
 
@@ -569,8 +590,12 @@ class PaperTrader:
                 task.cancel()
             return ws
 
+        async def glass(_):  # the previous panel
+            return web.Response(text=DASHBOARD_GLASS.read_text(encoding="utf-8"), content_type="text/html")
+
         app = web.Application()
         app.router.add_get("/", index)
+        app.router.add_get("/glass", glass)
         app.router.add_get("/api/state", state)
         app.router.add_get("/ws", ws_handler)
         runner = web.AppRunner(app, access_log=None)

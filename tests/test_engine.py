@@ -96,6 +96,24 @@ def test_demo_runs_offline_and_rolls_windows():
     json.dumps(t.delta({}), default=str)
 
 
+def test_snapshot_carries_what_the_panel_draws():
+    import asyncio
+
+    from volstack.demo import DemoTrader
+    t = DemoTrader([("btc", "15m")], speed=600, port=None, seed=2)
+    asyncio.run(t.run(duration_s=2.0))
+    snap = t.snapshot()
+    assert snap["mode"] == "demo"  # the panel labels made-up data as such
+    m = snap["markets"][0]
+    assert m["series"] and all(len(x) == 6 for x in m["series"])  # [t, S, p, mid, edge_up, edge_dn]
+    assert "past" in m and "past" not in t.delta({})["markets"][0]  # closed windows only in the full snapshot
+    r = t.runners[0]
+    r.series.clear()
+    r.series.extend([float(i), 100.0, 0.5, 0.48, 0.0, 0.0] for i in range(300))
+    r._archive()
+    assert r.past[-1][0] == [0.0, 0.5, 0.48] and 100 <= len(r.past[-1]) <= 160  # thinned [t, p, mid]
+
+
 def test_price_to_beat_is_the_chainlink_average_before_the_start(tmp_path):
     import numpy as np
     import pandas as pd
