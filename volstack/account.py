@@ -44,13 +44,16 @@ class Account:
         self.cash -= cost
 
     def settle(self, slug: str, spent: float, payout: float, up_won: bool, expected_edge: float,
-               source: str, fills: int):
+               source: str, fills: int, equity: float | None = None, market: str | None = None):
+        """`equity`: total equity after this settlement (cash + other open positions);
+        defaults to cash, which is only right when nothing else is open."""
         self.cash += payout
         pnl = payout - spent
-        self.settled.append({"slug": slug, "ts": time.time(), "spent": round(spent, 4),
-                             "payout": round(payout, 4), "pnl": round(pnl, 4), "up_won": up_won,
-                             "expected_edge": round(expected_edge, 4), "source": source, "fills": fills})
-        self.equity_curve.append([time.time(), round(self.cash, 4)])
+        self.settled.append({"slug": slug, "market": market or slug.split("-updown-")[0], "ts": time.time(),
+                             "spent": round(spent, 4), "payout": round(payout, 4), "pnl": round(pnl, 4),
+                             "up_won": up_won, "expected_edge": round(expected_edge, 4), "source": source,
+                             "fills": fills})
+        self.equity_curve.append([time.time(), round(self.cash if equity is None else equity, 4)])
         self.save()
         return pnl
 

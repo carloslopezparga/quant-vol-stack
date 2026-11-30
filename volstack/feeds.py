@@ -2,11 +2,12 @@
 
 * BinanceFeed: public aggTrade stream (no account). Builds 1-minute OHLC bars
   for the HAR features and keeps the latest print as a fast spot.
-* ChainlinkRTDS: Polymarket's legacy Real-Time Data Socket, topic
-  `crypto_prices_chainlink` (btc/usd). The markets settle on Chainlink, so when
-  this feed is up we use it for S, K and the settlement TWAP. Polymarket is
-  migrating RTDS to "PolyBolt" (auth required, Pyth source); if the legacy
-  socket stops answering we fall back to Binance and flag K as approximate.
+* ChainlinkHub: Polymarket's Real-Time Data Socket, topic
+  `crypto_prices_chainlink` (btc/usd, eth/usd, ...). The markets settle on
+  Chainlink, so it is the source for S, K and the settlement. Binance prints
+  sit ~$40-70 above Chainlink BTC/USD (USDT basis), so the two are never mixed
+  in one S - K: without fresh Chainlink the simulator shows prices but does
+  not trade.
 """
 from __future__ import annotations
 
@@ -61,13 +62,25 @@ class BinanceFeed:
                 await asyncio.sleep(2)
 
 
-class ChainlinkRTDS:
-    def __init__(self, symbol: str = "btc/usd", keep_s: int = 3600):
+class ChainlinkSeries:
+    """Chainlink prices of one symbol (e.g. "btc/usd"), fed by ChainlinkHub."""
+
+    def __init__(self, symbol: str, keep_s: int = 3600, hub: "ChainlinkHub | None" = None):
         self.symbol = symbol
-        self.hist: deque = deque(maxlen=keep_s * 2)  # (ts, price)
+        self.hist: deque = deque(maxlen=keep_s * 2)  # (ts, price), ascending
         self.price: float | None = None
         self.ts: float = 0.0
-        self.connected = False
+        self._hub = hub
+
+    @property
+    def connected(self) -> bool:
+        return bool(self._hub and self._hub.connected)
+
+    def fresh(self, now: float, max_age: float = 5.0) -> bool:
+        return self.price is not None and now - self.ts < max_age
+
+    def covers(self, t: float) -> bool:
+        return bool(self.hist) and self.hist[0][0] <= t
 
     def price_at(self, t: float) -> float | None:
         """Last price with timestamp <= t (None if we have nothing that old)."""
@@ -83,27 +96,59 @@ class ChainlinkRTDS:
         xs = [p for ts, p in self.hist if t0 <= ts <= t1]
         return sum(xs) / len(xs) if xs else None
 
-    def _ingest(self, payload):
+    def ingest(self, ts: float, v: float):
+        if not self.hist or ts > self.hist[-1][0]:
+            self.hist.append((ts, v))
+            self.price, self.ts = v, ts
+        elif not any(t == ts for t, _ in self.hist):
+            # backfill from the connection snapshot: older points, merge in order
+            pts = sorted([*self.hist, (ts, v)])
+            self.hist.clear()
+            self.hist.extend(pts)
+
+
+class ChainlinkHub:
+    """Polymarket's Real-Time Data Socket, topic `crypto_prices_chainlink`.
+
+    The markets settle on Chainlink. A subscription *with* a symbol filter only
+    returns a ~60 s snapshot and then goes quiet, so we subscribe without a
+    filter (all symbols stream ~1/s) and keep the ones we track. The filtered
+    subscriptions are still sent once per connection to backfill that snapshot.
+    """
+
+    def __init__(self, symbols=("btc/usd",), keep_s: int = 3600):
+        self.series = {s: ChainlinkSeries(s, keep_s, hub=self) for s in symbols}
+        self.connected = False
+        self.last_msg = 0.0
+
+    def get(self, symbol: str) -> ChainlinkSeries:
+        if symbol not in self.series:
+            self.series[symbol] = ChainlinkSeries(symbol, hub=self)
+        return self.series[symbol]
+
+    def _ingest(self, payload: dict):
+        sym = payload.get("symbol")
+        ser = self.series.get(sym)
+        if ser is None:
+            return
         items = payload.get("data") if isinstance(payload.get("data"), list) else [payload]
         for it in items:
             v = it.get("value")
             if v is None:
                 continue
             ts = float(it.get("timestamp", time.time() * 1000)) / 1000.0
-            if not self.hist or ts > self.hist[-1][0]:
-                self.hist.append((ts, float(v)))
-                self.price, self.ts = float(v), ts
+            ser.ingest(ts, float(v))
 
     async def run(self):
         import websockets
 
-        sub = {"action": "subscribe", "subscriptions": [{
-            "topic": "crypto_prices_chainlink", "type": "*",
-            "filters": json.dumps({"symbol": self.symbol})}]}
         while True:
+            subs = [{"topic": "crypto_prices_chainlink", "type": "*", "filters": ""}]
+            subs += [{"topic": "crypto_prices_chainlink", "type": "*", "filters": json.dumps({"symbol": s})}
+                     for s in self.series]
             try:
-                async with websockets.connect(RTDS_WS, ping_interval=None) as ws:
-                    await ws.send(json.dumps(sub))
+                async with websockets.connect(RTDS_WS, ping_interval=None, max_size=None) as ws:
+                    await ws.send(json.dumps({"action": "subscribe", "subscriptions": subs}))
                     self.connected = True
 
                     async def heartbeat():
@@ -117,12 +162,12 @@ class ChainlinkRTDS:
                             if not msg or msg[0] != "{":
                                 continue
                             d = json.loads(msg)
-                            if d.get("topic") == "crypto_prices_chainlink" and d.get("payload"):
-                                if d["payload"].get("symbol", self.symbol) == self.symbol:
-                                    self._ingest(d["payload"])
+                            if d.get("topic") in ("crypto_prices_chainlink", "crypto_prices") and d.get("payload"):
+                                self.last_msg = time.time()
+                                self._ingest(d["payload"])
                     finally:
                         hb.cancel()
             except Exception as e:  # noqa: BLE001
-                self.connected = False
-                print(f"[chainlink-rtds] {type(e).__name__}: {e}; retry in 10s")
-                await asyncio.sleep(10)
+                print(f"[chainlink-rtds] {type(e).__name__}: {e}; retry in 5s")
+            self.connected = False
+            await asyncio.sleep(5)

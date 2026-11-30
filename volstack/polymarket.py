@@ -8,6 +8,7 @@ Slug convention for crypto Up/Down markets (5m/15m/4h):
 from __future__ import annotations
 
 import json
+import time
 from dataclasses import dataclass
 
 from .fees import DEFAULT_EXPONENT, DEFAULT_RATE
@@ -105,3 +106,138 @@ async def fetch_resolution(session, slug: str) -> bool | None:
     if p_up <= 0.01:
         return False
     return None
+
+
+async def fetch_price_to_beat(session, slug: str, prev_slug: str | None = None) -> float | None:
+    """Official strike from the event metadata: this event's `priceToBeat`, or the
+    previous window's `finalPrice` (the same number: a ~60 s Chainlink average at
+    the boundary). Gamma fills them with a delay, so this is the fallback for
+    windows we joined late."""
+    params = [("slug", slug)] + ([("slug", prev_slug)] if prev_slug else [])
+    async with session.get(f"{GAMMA}/events", params=params) as r:
+        if r.status != 200:
+            return None
+        d = await r.json()
+    by = {e.get("slug"): (e.get("eventMetadata") or {}) for e in d or []}
+    v = by.get(slug, {}).get("priceToBeat")
+    if v is None and prev_slug:
+        v = by.get(prev_slug, {}).get("finalPrice")
+    return float(v) if v is not None else None
+
+
+CLOB_WS = "wss://ws-subscriptions-clob.polymarket.com/ws/market"
+
+
+class BookStream:
+    """Live order books from the CLOB market websocket (read-only, no auth).
+
+    `book` events are full snapshots, `price_change` events set the new size of
+    one level (0 = gone), `last_trade_price` events are prints. Subscribing to a
+    new set of tokens reconnects (markets roll every 5/15 min, so that is rare).
+    """
+
+    def __init__(self, keep_trades: int = 200):
+        self.tokens: set[str] = set()
+        self._asks: dict[str, dict[float, float]] = {}
+        self._bids: dict[str, dict[float, float]] = {}
+        self.updated: dict[str, float] = {}
+        self.trades: dict[str, list] = {}
+        self.keep_trades = keep_trades
+        self.connected = False
+        self.msgs = 0
+        self._changed = None
+
+    def watch(self, tokens):
+        new = {str(t) for t in tokens if t}
+        if not new <= self.tokens:
+            self.tokens |= new
+            if self._changed is not None:
+                self._changed.set()
+
+    def forget(self, tokens):
+        for t in tokens:
+            self.tokens.discard(t)
+            for d in (self._asks, self._bids, self.updated, self.trades):
+                d.pop(t, None)
+
+    def has(self, token: str) -> bool:
+        return token in self.updated
+
+    def book(self, token: str) -> Book | None:
+        if token not in self.updated:
+            return None
+        return Book(asks=sorted(self._asks.get(token, {}).items()),
+                    bids=sorted(self._bids.get(token, {}).items(), key=lambda x: -x[0]),
+                    ts=self.updated[token])
+
+    def _on(self, it: dict):
+        et = it.get("event_type")
+        now = time.time()
+        if et == "book":
+            tok = it.get("asset_id")
+            self._asks[tok] = {float(l["price"]): float(l["size"]) for l in it.get("asks", []) if float(l["size"]) > 0}
+            self._bids[tok] = {float(l["price"]): float(l["size"]) for l in it.get("bids", []) if float(l["size"]) > 0}
+            self.updated[tok] = now
+        elif et == "price_change":
+            for ch in it.get("price_changes", []):
+                tok = ch.get("asset_id")
+                if tok not in self.updated:
+                    continue
+                side = self._bids if ch.get("side") == "BUY" else self._asks
+                lv = side.setdefault(tok, {})
+                p, s = float(ch["price"]), float(ch["size"])
+                if s > 0:
+                    lv[p] = s
+                else:
+                    lv.pop(p, None)
+                self.updated[tok] = now
+        elif et == "last_trade_price":
+            tok = it.get("asset_id")
+            tr = self.trades.setdefault(tok, [])
+            tr.append((float(it.get("timestamp", now * 1000)) / 1000.0, float(it["price"]),
+                       float(it.get("size", 0)), it.get("side", "")))
+            del tr[:-self.keep_trades]
+
+    async def run(self):
+        import asyncio
+
+        import websockets
+
+        self._changed = asyncio.Event()
+        while True:
+            if not self.tokens:
+                await self._changed.wait()
+            self._changed.clear()
+            subs = sorted(self.tokens)
+            try:
+                async with websockets.connect(CLOB_WS, ping_interval=None, max_size=None) as ws:
+                    await ws.send(json.dumps({"assets_ids": subs, "type": "market"}))
+                    self.connected = True
+
+                    async def heartbeat():
+                        while True:
+                            await asyncio.sleep(8)
+                            await ws.send("PING")
+
+                    async def reader():
+                        async for msg in ws:
+                            if not msg or msg[0] not in "[{":
+                                continue
+                            d = json.loads(msg)
+                            for it in (d if isinstance(d, list) else [d]):
+                                self.msgs += 1
+                                self._on(it)
+
+                    hb = asyncio.create_task(heartbeat())
+                    rd = asyncio.create_task(reader())
+                    ch = asyncio.create_task(self._changed.wait())
+                    done, _ = await asyncio.wait({rd, ch}, return_when=asyncio.FIRST_COMPLETED)
+                    for t in (hb, rd, ch):
+                        t.cancel()
+                    if rd in done and rd.exception():
+                        raise rd.exception()
+            except Exception as e:  # noqa: BLE001
+                print(f"[clob-ws] {type(e).__name__}: {e}; reconnecting")
+                await asyncio.sleep(2)
+            finally:
+                self.connected = False

@@ -26,10 +26,13 @@ class VolStackModel:
         rate_min = self.har.predict_rate(X, np.maximum(tau_s / 60.0, 1.0))
         return twap_effective_variance(rate_min / 60.0, tau_s, self.twap_s)
 
-    def prob_up(self, S, K, X, tau_s, mu=0.0, log_center=None):
+    def prob_up(self, S, K, X, tau_s, mu=0.0, log_center=None, scale=1.0):
+        """`scale` multiplies the fitted Student-t scale c. Live markets settle on
+        Chainlink, which moves less than the exchange bars the model was fitted on:
+        the edge study (reports/edge_study.md) finds the fitted scale ~25-30 % too wide."""
         v = self.var_eff(X, tau_s)
         nu, c = self.tcal.at(np.maximum(np.asarray(tau_s, dtype=float) / 60.0, 1.0))
-        return p_up_vec(S, K, v, nu, c, mu=mu, log_center=log_center)
+        return p_up_vec(S, K, v, nu, c * scale, mu=mu, log_center=log_center)
 
     def to_dict(self):
         return {"har": self.har.to_dict(), "tcal": self.tcal.to_dict(), "twap_s": self.twap_s}

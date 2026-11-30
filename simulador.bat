@@ -18,7 +18,8 @@ echo Instalando dependencias...
 if errorlevel 1 goto pipfail
 
 echo Arrancando el simulador. Deja esta ventana abierta; para pararlo, cierrala o pulsa Ctrl+C.
-".venv\Scripts\python.exe" -m volstack paper --window 15m --open %*
+rem Mercados, filtros y tamaños por defecto: ver "python -m volstack paper --help" y reports\edge_study.md
+".venv\Scripts\python.exe" -m volstack paper --max-trade-pct 1 --max-market-pct 3 --open %*
 pause
 exit /b 0
 

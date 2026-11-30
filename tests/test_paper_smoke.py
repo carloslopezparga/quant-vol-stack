@@ -40,13 +40,16 @@ def test_paper_loop_runs_and_trades(tmp_path, monkeypatch):
     monkeypatch.setattr(paper, "fetch_book", fake_book)
 
     t = paper.PaperTrader(model, StrategyConfig(min_tau_s=0, max_tau_s=1e9), out_dir=tmp_path,
-                          use_chainlink=False, port=None, start_balance=500.0)
-    t._price_to_beat = lambda start, df: (float(c[-1]), "test")
+                          use_chainlink=False, use_ws_books=False, port=None, start_balance=500.0)
+    t.runners[0]._price_to_beat = lambda start, df: (float(c[-1]), "test")
     asyncio.run(t.run(duration_s=3.5))
     fills = pd.read_csv(t.out / "fills.csv")
     assert len(fills) >= 1 and (fills.side == "UP").all()
     # fake money: cash went down by exactly what was spent, never below zero
     assert abs(t.account.cash - (500.0 - fills.cost.sum())) < 1e-6 and t.account.cash >= 0
     snap = t.snapshot()
-    assert snap["account"]["start"] == 500.0 and snap["market"]["p_up"] > 0.5
+    assert snap["account"]["start"] == 500.0 and snap["markets"][0]["state"]["p_up"] > 0.5
     import json; json.dumps(snap, default=str)  # dashboard payload is serialisable
+    d = t.delta({})
+    assert d["type"] == "delta" and d["markets"][0]["series"]  # websocket delta works from an empty cursor
+    json.dumps(d, default=str)
