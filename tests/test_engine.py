@@ -107,6 +107,8 @@ def test_snapshot_carries_what_the_panel_draws():
     m = snap["markets"][0]
     assert m["series"] and all(len(x) == 6 for x in m["series"])  # [t, S, p, mid, edge_up, edge_dn]
     assert "past" in m and "past" not in t.delta({})["markets"][0]  # closed windows only in the full snapshot
+    st = m["state"]
+    assert st["sig"] > 0 and len(st["har"]["rv"]) == len(st["har"]["w"]) == 3  # what the pricing used, for the formula panel
     r = t.runners[0]
     r.series.clear()
     r.series.extend([float(i), 100.0, 0.5, 0.48, 0.0, 0.0] for i in range(300))

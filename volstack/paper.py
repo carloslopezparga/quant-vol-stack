@@ -190,6 +190,29 @@ class MarketRunner:
             self._feat_cache = (key, (X, df))
         return self._feat_cache[1]
 
+    def _model_view(self, X, tau_s) -> dict:
+        """What the pricing used this tick, for the panel: sigma of ln(settlement / S), the Student-t
+        parameters and the HAR inputs (realised vol per minute over each lag) with their weights."""
+        try:
+            mdl, har = self.model, self.model.har
+            tm = max(tau_s / 60.0, 1.0)
+            v = float(mdl.var_eff(X, np.array([tau_s]))[0])
+            nu, c = (float(x) for x in mdl.tcal.at(tm))
+            taus = np.asarray(har.taus, dtype=float)
+            t = float(np.clip(tm, taus[0], taus[-1]))
+            j = int(np.clip(np.searchsorted(taus, t, side="right") - 1, 0, len(taus) - 1))
+            j2 = min(j + 1, len(taus) - 1)
+            w = (t - taus[j]) / max(taus[j2] - taus[j], 1e-12) if j2 > j else 0.0
+            b = (1 - w) * np.asarray(har.coefs[har.taus[j]]) + w * np.asarray(har.coefs[har.taus[j2]])
+            n = len(har.spec.lags)
+            return {"sig": round(v ** 0.5, 7), "nu": round(nu, 2), "c": round(c * self.eng.scale, 4),
+                    "har": {"lags": list(har.spec.lags),
+                            "rv": [round(float(np.exp(x)) ** 0.5, 7) for x in X[0, 1:1 + n]],
+                            "w": [round(float(x), 3) for x in b[1:1 + n]],
+                            "fc": round(float(har.predict_rate(X, np.array([tm]))[0]) ** 0.5, 7)}}
+        except Exception:  # noqa: BLE001  (the panel just shows a dash)
+            return {}
+
     def _price_to_beat(self, start, df):
         """Chainlink average of the K_AVG_S seconds before the start if we were listening
         then (that is how Polymarket sets it), else (Binance open, approximate)."""
@@ -366,6 +389,7 @@ class MarketRunner:
             "liquid": liquid, "mid_up": _r(mid_up), "spread": _r(spread),
             "min_edge": cfg.min_edge, "model": self.model_name,
             "band": [cfg.min_price, cfg.max_price], "tau_window": [cfg.min_tau_s, cfg.max_tau_s],
+            **self._model_view(X, tau_s),
         }
         pos = self.pos
         self.pos_state = {

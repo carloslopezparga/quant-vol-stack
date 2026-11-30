@@ -38,6 +38,7 @@ class DemoRunner(MarketRunner):
         self.Wd = WINDOW_S[window] / speed
         s0, vol = SPOT.get(asset, (100.0, 0.00015))
         self.S = s0 * (1 + rng.uniform(-0.002, 0.002))
+        self.speed = speed
         self.vol = vol * math.sqrt(speed)     # per sqrt(second) of demo time
         self.fee = FEE.get(asset, 0.01)
         self.noise = 0.0
@@ -96,6 +97,14 @@ class DemoRunner(MarketRunner):
             self._last_series = now
             self.series.append([round(now, 2), _r(self.S, 2 if self.S > 100 else 6), round(p, 4), _r(mid), _r(eu), _r(ed)])
         digits = 2 if self.S > 100 else 5
+
+        def rv(k):  # realised vol per minute over the last k (accelerated) minutes sampled in this window
+            pts = [x for x in self.series if x[0] >= now - k * 60.0 / self.speed]
+            if len(pts) < 3:
+                return None
+            ss = sum(math.log(b[1] / a[1]) ** 2 for a, b in zip(pts, pts[1:]))
+            return round(math.sqrt(ss / max(pts[-1][0] - pts[0][0], 1e-9) * 60.0), 7)
+
         self.state = {
             "key": self.key, "asset": self.asset.upper(), "window": self.window, "status": "operando",
             "tradeable": True, "slug": self.slug, "question": f"{self.asset.upper()} Up or Down · DEMO {self.n}",
@@ -107,6 +116,10 @@ class DemoRunner(MarketRunner):
             "liquid": True, "mid_up": _r(mid), "spread": _r(ua[0][0] - ub[0][0]) if ua and ub else None,
             "min_edge": cfg.min_edge, "model": self.model_name,
             "band": [cfg.min_price, cfg.max_price], "tau_window": [cfg.min_tau_s, cfg.max_tau_s],
+            # same shape as the engine's model view; here a normal with made-up HAR weights
+            "sig": round(sig, 7), "nu": None, "c": 1.0,
+            "har": {"lags": [1, 5, 15], "rv": [rv(1), rv(5), rv(15)], "w": [0.35, 0.40, 0.25],
+                    "fc": round(self.vol * math.sqrt(60.0), 7)},
         }
         pos = self.pos
         self.pos_state = {
