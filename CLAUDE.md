@@ -51,7 +51,8 @@ Primera vez: comprueba si llega a `https://gamma-api.polymarket.com/markets?limi
 | `volstack/pricing.py`, `model.py` | Student-t, ajuste de ν y c, TWAP de liquidación, `prob_up` |
 | `volstack/fees.py` | comisión taker `0,07·p·(1−p)` (el bot lee `feeSchedule` del mercado) |
 | `volstack/strategy.py` | reglas de entrada (value y pair lock) y ejecución contra el libro |
-| `volstack/paper.py`, `account.py`, `dashboard.html` | simulador multi-mercado (4 Hz), cuenta ficticia, panel por websocket |
+| `volstack/paper.py`, `account.py`, `dashboard.html` | simulador multi-mercado (4 Hz), cuenta ficticia, panel por websocket (un solo HTML, sin build) |
+| `volstack/demo.py`, `dashboard_glass.html` | el panel con datos inventados (`python -m volstack demo --speed 10`, puerto 8766); el panel anterior, servido en `/glass` |
 | `volstack/feeds.py` | Binance (velas para el HAR) y `ChainlinkHub` (S, K y liquidación) |
 | `volstack/polymarket.py` | mercados (Gamma), `BookStream` (books por websocket), resolución y precio a batir oficial |
 | `volstack/replay.py` | estrategia contra los order books grabados (dataset de Hugging Face) |

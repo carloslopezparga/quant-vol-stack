@@ -4,7 +4,7 @@
 
 <p align="center">
 <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3FB950?style=flat-square&logo=python&logoColor=white&labelColor=0B0F14">
-<img alt="tests: 15 passing" src="https://img.shields.io/badge/tests-15%20passing-3FB950?style=flat-square&labelColor=0B0F14">
+<img alt="tests: 24 passing" src="https://img.shields.io/badge/tests-24%20passing-3FB950?style=flat-square&labelColor=0B0F14">
 <img alt="mode: paper trading, fake money" src="https://img.shields.io/badge/mode-paper%20%C2%B7%20fake%20money-E3B341?style=flat-square&labelColor=0B0F14">
 <img alt="live orders: none" src="https://img.shields.io/badge/live%20orders-none-F85149?style=flat-square&labelColor=0B0F14">
 <img alt="venue: Polymarket BTC Up/Down" src="https://img.shields.io/badge/venue-Polymarket%20BTC%20Up%2FDown-58A6FF?style=flat-square&labelColor=0B0F14">
@@ -36,8 +36,8 @@ with the live order book after taker fees and only enters when the edge clears a
 ## Simulator
 
 <p align="center">
-  <img src="docs/assets/dashboard.png" alt="Live simulator dashboard: fake-money balance, current market, model probability vs. order book, position and charts" width="100%">
-  <br><sub>Live dashboard at <code>http://127.0.0.1:8765</code> · shown here with synthetic demo data, not results</sub>
+  <img src="docs/assets/dashboard.webp" alt="Live simulator dashboard, a glass trading terminal: fake-money account, model vs. order book, ask curve, phase portrait, fair-probability torus, simulated fills, quant metrics and edge significance tests" width="100%">
+  <br><sub>Live dashboard at <code>http://127.0.0.1:8765</code> · shown here with synthetic demo data (<code>python -m volstack demo</code>), not results</sub>
 </p>
 
 Four times a second, for every market it follows (e.g. `btc-15m,btc-5m,eth-15m`), the simulator
@@ -136,6 +136,7 @@ On Windows, `simulador.bat` does all of the above with a double click.
 | `python -m volstack backtest` | walk-forward backtest + HTML report |
 | `python -m volstack paper` | live simulator with fake money and dashboard |
 | `python -m volstack paper --markets btc-15m,btc-5m,eth-15m` | several markets on one fake account |
+| `python -m volstack demo --speed 10 --open` | the same dashboard on made-up data, no network (port 8766) |
 | `python -m volstack replay --hf-root …` | strategy against recorded order books, with latency |
 | `python -m volstack price --S … --K … --tau …` | price one contract by hand |
 
@@ -147,11 +148,12 @@ volstack/
   fees.py · strategy.py                          entry rules and execution against the book
   backtest.py · report.py                        walk-forward backtest and report
   paper.py · account.py · dashboard.html         simulator, fake-money account, live dashboard
+  demo.py · dashboard_glass.html                 dashboard on synthetic data; previous dashboard (served at /glass)
   polymarket.py · feeds.py · replay.py           read-only market data and order-book replay
 models/    fitted models (JSON)
 reports/   backtest_report.html
 docs/      GUIA.md (Spanish operating guide), EXPERIMENTS.md, assets
-tests/     15 tests: core maths, strategy, synthetic replay, offline simulator
+tests/     24 tests: core maths, strategy, synthetic replay, engine, offline simulator
 ```
 
 ## Known limitations

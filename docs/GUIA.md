@@ -34,14 +34,48 @@ Mientras esté abierta la ventana, simula. Al cerrarla se para; el saldo queda g
 
 ### El panel
 
-- **Saldo estimado:** caja + valor de las posiciones abiertas.
-- **Edge esperado → real:** lo que el modelo esperaba ganar con las compras ya liquidadas
-  frente a lo que se ha ganado de verdad. Si el real se queda muy por debajo del esperado
-  durante cientos de mercados, el modelo se cree más listo de lo que es.
-- **Mapa del edge:** la barra de 0 a 100 c. El triángulo blanco es el valor del modelo; la
-  marca verde, lo que cuesta comprar UP con comisión; la roja, 1 − lo que cuesta DOWN. Si la
-  verde cae en la zona verde o la roja en la zona roja, hay compra.
-- **Pares UP+DOWN:** acciones de los dos lados emparejadas. Cada par cobra 1 $ pase lo que pase.
+Es un terminal de cristal: todo lo que enseña sale del simulador (lo único decorativo es la
+malla tenue que dibuja la superficie del toro). Arriba eliges mercado con un clic o con ← →,
+y los paneles de detalle cambian con él.
+
+- **Cabecera y cinta roja:** precio que liquida (Chainlink), valor del modelo (FAIR UP),
+  precio del mercado y edge neto del mercado elegido; luces de las fuentes de datos. La cinta
+  «LIVE FEED» repite las últimas decisiones.
+- **Cuenta:** P&L total con dinero ficticio, compra media y mediana, mercados por hora,
+  % ganados y dinero en juego. «Lado menor / mayor» es cuánta posición abierta está emparejada
+  (UP frente a DOWN). **Edge esperado → real** es lo que el modelo esperaba ganar con las compras
+  ya liquidadas frente a lo ganado de verdad: si el real se queda muy por debajo durante cientos
+  de mercados, el modelo se cree más listo de lo que es.
+- **Payoff:** qué cobra la posición del mercado elegido si gana UP o si gana DOWN, sobre la
+  curva de dónde espera el modelo que cierre el precio (S = precio ahora, K = precio a batir).
+- **Modelo vs libro:** la línea es modelo − mercado. En la zona verde compensa comprar UP
+  (el modelo vale más que el ask con comisión y umbral); en la roja, DOWN. Los tramos verdes o
+  rojos de la línea son los momentos en que había compra.
+- **Curva de asks:** la profundidad real del libro del lado con más edge: cuánto dinero cabe a
+  cada precio, hasta dónde llega el límite de compra y dónde caería una orden del tope.
+- **Retrato de fase:** todos los mercados a la vez. Horizontal, el tiempo de ventana; vertical,
+  la distancia al precio a batir medida en volatilidades. El abanico es el cono del modelo
+  (50 / 80 / 95 %): cuanto más fuera y más cerca del cierre, más decidido está el mercado.
+- **Toro:** la probabilidad de cada mercado enrollada. Una vuelta al toro es la ventana más larga
+  que sigas (15 min) y la vuelta al tubo es P(UP): por fuera el 50 %, hacia el agujero el 0 y el
+  100 %. Blanco el modelo y azul el mercado, en media por tramos; los pinchos son operaciones del
+  mercado (blancos) y compras propias (color). Las ventanas ya cerradas quedan más tenues.
+- **Operaciones:** cada compra simulada (entrada, añade o cierre de par) y cada liquidación con
+  su P&L. Cada par UP+DOWN cobra 1 $ pase lo que pase.
+- **Métricas quant:** velas del precio con EMA 9/21, Bollinger, K y el cono hasta el cierre;
+  P&L de los últimos 10 mercados frente a su edge esperado; modelo − mercado de cada mercado
+  con las compras marcadas.
+- **Significancia del edge:** ¿lo ganado es suerte? P&L medio por mercado frente a «sin edge»
+  (P(μ>0) e IC del 95 %), acumulado real frente al esperado con su banda, un CUSUM que salta si
+  el real se queda sistemáticamente por debajo del esperado y el Sharpe por mercado con
+  bootstrap. Con menos de 8 mercados dice «muestra insuficiente»; con menos de un par de
+  cientos, no saques conclusiones.
+- **Traza y llegada de compras:** el registro de decisiones y un mapa de calor (gris, actividad
+  del mercado; amarillo, compras propias).
+
+Para ver el panel sin datos reales: `python -m volstack demo --speed 10 --open` lo abre en
+http://127.0.0.1:8766 con datos inventados (lo avisa en rojo). El panel anterior sigue en
+`/glass`.
 
 ### Archivos que deja cada sesión (`runs/paper_<fecha>/`)
 
