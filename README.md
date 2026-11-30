@@ -36,7 +36,7 @@ with the live order book after taker fees and only enters when the edge clears a
 ## Simulator
 
 <p align="center">
-  <img src="docs/assets/dashboard.webp" alt="Live simulator dashboard, a glass trading terminal: fake-money account, model vs. order book, ask curve, phase portrait, fair-probability torus, simulated fills, quant metrics and edge significance tests" width="100%">
+  <img src="docs/assets/dashboard.webp" alt="Live simulator dashboard, a glass trading terminal: fake-money account, model vs. order book, ask curve, phase portrait, model inputs flowing into the fair-probability torus and the live pricing formula, ranked entries, simulated fills, quant metrics and edge significance tests" width="100%">
   <br><sub>Live dashboard at <code>http://127.0.0.1:8765</code> · shown here with synthetic demo data (<code>python -m volstack demo</code>), not results</sub>
 </p>
 

@@ -35,8 +35,9 @@ Mientras esté abierta la ventana, simula. Al cerrarla se para; el saldo queda g
 ### El panel
 
 Es un terminal de cristal: todo lo que enseña sale del simulador (lo único decorativo es la
-malla tenue que dibuja la superficie del toro). Arriba eliges mercado con un clic o con ← →,
-y los paneles de detalle cambian con él.
+malla tenue que dibuja la superficie del toro y las líneas de flujo del núcleo). Arriba eliges
+mercado con un clic o con ← →, y los paneles de detalle cambian con él. Tiene dos temas de
+color, ámbar (por defecto) y azul: se cambia con el botón ◐ de la cabecera.
 
 - **Cabecera y cinta roja:** precio que liquida (Chainlink), valor del modelo (FAIR UP),
   precio del mercado y edge neto del mercado elegido; luces de las fuentes de datos. La cinta
@@ -45,7 +46,8 @@ y los paneles de detalle cambian con él.
   % ganados y dinero en juego. «Lado menor / mayor» es cuánta posición abierta está emparejada
   (UP frente a DOWN). **Edge esperado → real** es lo que el modelo esperaba ganar con las compras
   ya liquidadas frente a lo ganado de verdad: si el real se queda muy por debajo durante cientos
-  de mercados, el modelo se cree más listo de lo que es.
+  de mercados, el modelo se cree más listo de lo que es. Abajo, el reparto de las últimas
+  compras entre UP y DOWN.
 - **Payoff:** qué cobra la posición del mercado elegido si gana UP o si gana DOWN, sobre la
   curva de dónde espera el modelo que cierre el precio (S = precio ahora, K = precio a batir).
 - **Modelo vs libro:** la línea es modelo − mercado. En la zona verde compensa comprar UP
@@ -56,10 +58,23 @@ y los paneles de detalle cambian con él.
 - **Retrato de fase:** todos los mercados a la vez. Horizontal, el tiempo de ventana; vertical,
   la distancia al precio a batir medida en volatilidades. El abanico es el cono del modelo
   (50 / 80 / 95 %): cuanto más fuera y más cerca del cierre, más decidido está el mercado.
-- **Toro:** la probabilidad de cada mercado enrollada. Una vuelta al toro es la ventana más larga
-  que sigas (15 min) y la vuelta al tubo es P(UP): por fuera el 50 %, hacia el agujero el 0 y el
-  100 %. Blanco el modelo y azul el mercado, en media por tramos; los pinchos son operaciones del
-  mercado (blancos) y compras propias (color). Las ventanas ya cerradas quedan más tenues.
+- **Núcleo (entradas → modelo → veredicto):** el recorrido completo en el mercado elegido.
+  - *Izquierda, lo que entra al modelo:* distancia al precio a batir, reloj, volatilidad
+    realizada de cada tramo (RV 1, 5, 15 min…), la σ que el modelo prevé hasta el cierre y el
+    precio del libro. La que más se ha movido en los últimos segundos se marca en amarillo.
+  - *Centro, el toro:* la probabilidad de cada mercado enrollada. Una vuelta al toro es la
+    ventana más larga que sigas (15 min) y la vuelta al tubo es P(UP): por fuera el 50 %, hacia
+    el agujero el 0 y el 100 %. Blanco el modelo y azul el mercado, en media por tramos; los
+    pinchos son operaciones del mercado (blancos) y compras propias (color). Las ventanas ya
+    cerradas quedan más tenues.
+  - *Derecha, la cuenta que hace:* la fórmula con los números de ahora (z, p UP y p DOWN), el
+    edge = fair − (ask + comisión) frente al umbral y el veredicto (entra o espera); los pesos
+    con los que HAR mezcla las volatilidades; y la **escalera de edge**, el histograma de todas
+    las lecturas de edge de la ventana con la raya del umbral: lo que queda a su derecha son los
+    momentos en que había compra.
+- **Ranking de entradas:** todos los mercados ordenados por edge neto, con el lado, el ask, el
+  valor del modelo y la orden que cabría en el libro. El de arriba es el que se llevaría el
+  dinero si supera el umbral.
 - **Operaciones:** cada compra simulada (entrada, añade o cierre de par) y cada liquidación con
   su P&L. Cada par UP+DOWN cobra 1 $ pase lo que pase.
 - **Métricas quant:** velas del precio con EMA 9/21, Bollinger, K y el cono hasta el cierre;
