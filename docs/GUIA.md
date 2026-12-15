@@ -14,11 +14,11 @@ países restringidos.
 
 ## Arrancar el simulador
 
-**Windows:** doble clic en `simulador.bat`. La primera vez crea el entorno e instala lo
+**Windows:** doble clic en `scripts\simulador.bat`. La primera vez crea el entorno e instala lo
 necesario (hace falta Python 3.11 o superior). Después abre el panel en el navegador.
 
 **Con Claude Code:** abre esta carpeta y dile «arranca el simulador». Las instrucciones para
-él están en `CLAUDE.md`.
+él están en `.claude/CLAUDE.md`.
 
 **A mano:**
 ```bash

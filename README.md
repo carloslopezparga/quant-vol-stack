@@ -27,7 +27,7 @@ python -m volstack demo --speed 10 --open     # dashboard on made-up data, no ne
 python -m volstack paper --open               # live simulator, real market data, fake money: http://127.0.0.1:8765
 ```
 
-On Windows, `simulador.bat` creates the environment, installs the requirements and starts `paper` with a double click.
+On Windows, `scripts\simulador.bat` creates the environment, installs the requirements and starts `paper` with a double click.
 `paper` has to stay running to simulate; the fake balance lives in `runs/account.json`.
 
 | Command | What it does |
@@ -116,5 +116,9 @@ This is a research and simulation project. Every balance, fill and P&L it shows 
 money; the code only reads public market data and never places orders. Backtest and simulator figures are
 not a forecast of real returns, and nothing in this repository is financial, investment or trading advice.
 Prediction markets are restricted in some jurisdictions; check the rules where you live.
+
+## License
+
+[MIT](LICENSE) © 2026 Carlos López Parga.
 
 <sub>Design tokens for the hero and the dashboard: [`.design/DESIGN.md`](.design/DESIGN.md).</sub>
