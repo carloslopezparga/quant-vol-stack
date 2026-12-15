@@ -117,4 +117,8 @@ money; the code only reads public market data and never places orders. Backtest 
 not a forecast of real returns, and nothing in this repository is financial, investment or trading advice.
 Prediction markets are restricted in some jurisdictions; check the rules where you live.
 
+## License
+
+[MIT](LICENSE) © 2026 Carlos López Parga.
+
 <sub>Design tokens for the hero and the dashboard: [`.design/DESIGN.md`](.design/DESIGN.md).</sub>
