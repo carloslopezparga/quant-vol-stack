@@ -26,7 +26,7 @@ python -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt
 .venv\Scripts\python -m volstack paper --open
 ```
-o `simulador.bat`. Panel en http://127.0.0.1:8765 (websocket, 4 Hz). El saldo ficticio vive en
+o `scripts\simulador.bat`. Panel en http://127.0.0.1:8765 (websocket, 4 Hz). El saldo ficticio vive en
 `runs/account.json` (`--reset-balance` lo reinicia). El proceso tiene que seguir abierto para que simule.
 Varios mercados a la vez con una sola cuenta: `--markets btc-15m,btc-5m,eth-15m`. Tamaño en % del
 saldo: `--max-trade-pct`, `--max-market-pct`.

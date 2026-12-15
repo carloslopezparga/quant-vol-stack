@@ -27,7 +27,7 @@ python -m volstack demo --speed 10 --open     # dashboard on made-up data, no ne
 python -m volstack paper --open               # live simulator, real market data, fake money: http://127.0.0.1:8765
 ```
 
-On Windows, `simulador.bat` creates the environment, installs the requirements and starts `paper` with a double click.
+On Windows, `scripts\simulador.bat` creates the environment, installs the requirements and starts `paper` with a double click.
 `paper` has to stay running to simulate; the fake balance lives in `runs/account.json`.
 
 | Command | What it does |

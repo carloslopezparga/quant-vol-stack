@@ -1,7 +1,8 @@
 @echo off
 rem Doble clic: crea el entorno (la primera vez), instala y arranca el simulador con el panel.
 setlocal
-cd /d "%~dp0"
+rem Vive en scripts\: trabaja desde la raiz del repo (requirements.txt, .venv, volstack).
+cd /d "%~dp0.."
 
 set "PY=python"
 where py >nul 2>nul
