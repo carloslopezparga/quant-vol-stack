@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import threading
 import time
@@ -45,7 +46,13 @@ CSV_DIR = ROOT / "reports" / "edge_study"
 
 GAMMA = "https://gamma-api.polymarket.com"
 CLOB = "https://clob.polymarket.com"
-BINANCE = "https://api.binance.com/api/v3/klines"
+# CLOB /prices-history and /batch-prices-history were retired (HTTP 410, Dec 2026). The replacement
+# keeps 1-minute buckets for only ~7 days (5-minute ones for ~60): fetch within the week.
+PRICES_V2 = "https://data-api.polymarket.com/v2/prices-history"
+PRICE_BUCKET = 60  # seconds per price-history bucket
+# api.binance.com answers 451 from some regions (e.g. US cloud servers); the public mirror
+# data-api.binance.vision serves the same market data: VOLSTACK_BINANCE_KLINES=https://data-api.binance.vision/api/v3/klines
+BINANCE = os.environ.get("VOLSTACK_BINANCE_KLINES", "https://api.binance.com/api/v3/klines")
 
 ASSETS = ["btc", "eth", "sol", "xrp"]
 WINDOWS = {"15m": 900, "5m": 300}
@@ -161,20 +168,26 @@ def up_token(e: dict) -> str | None:
 
 
 def fetch_prices_block(b: int, tokens: list[str]) -> Path:
+    """1-minute price history of every Up token of block b, cached as {token: [{"t", "p"}, ...]}.
+
+    v2 buckets are stamped at the bucket start (t = b + 60k); `resolution_seconds` 0 marks the
+    exact settlement tick, which is dropped. The time alignment of the bucket price is measured
+    (not assumed) by the S-offset table of the analysis."""
     path = CACHE / "prices" / f"{b}.json"
     if path.exists():
         return path
     hist = {}
-    for i in range(0, len(tokens), 20):
-        body = {"markets": tokens[i:i + 20], "start_ts": b, "end_ts": b + BLOCK, "fidelity": 1}
-        res = http("POST", f"{CLOB}/batch-prices-history", body=body)
-        hist.update(res.get("history") or {})
+    for tok in tokens:
+        res = http("GET", PRICES_V2, params={"token_id": tok, "start": b, "end": b + BLOCK, "bucket_seconds": PRICE_BUCKET},
+                   pause=0.05)
+        hist[tok] = [{"t": int(x["timestamp"]), "p": float(x["price"])} for x in (res.get("data") or [])
+                     if x.get("resolution_seconds")]
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(hist))
     return path
 
 
-def fetch_polymarket(t_start: int, t_end: int, workers: int = 3):
+def fetch_polymarket(t_start: int, t_end: int, workers: int = 6):
     blocks = list(range(t_start, t_end, BLOCK))
     chunks = [blocks[i:i + 5] for i in range(0, len(blocks), 5)]
     print(f"[pm] events: {len(chunks)} calls", flush=True)
@@ -305,8 +318,11 @@ def _outcome(e: dict) -> float:
     return 1.0 if p >= 0.99 else 0.0 if p <= 0.01 else np.nan
 
 
-def build_dataset(t_start: int, t_end: int, offsets=(-10, -5, 5)) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """One row per (market, minute) price sample with 60 s < tau <= W - 60 s."""
+def build_dataset(t_start: int, t_end: int, offsets=(-10, -5, 5), t_shift: int = 0) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """One row per (market, minute) price sample with 60 s < tau <= W - 60 s.
+
+    t_shift (s) is added to every price timestamp before use: the time at which the sample is taken
+    to be seen. With S_LAG it sets the information-matched S = S(t + t_shift - S_LAG)."""
     from scipy import stats
 
     from volstack.features import minute_variance
@@ -353,7 +369,7 @@ def build_dataset(t_start: int, t_end: int, offsets=(-10, -5, 5)) -> tuple[pd.Da
                 hist = prices.get(st // BLOCK * BLOCK, {}).get(tok) or []
                 seen = {}
                 for h in hist:
-                    t = int(h["t"])
+                    t = int(h["t"]) + t_shift
                     tau = st + W - t
                     if 60 < tau <= W - 60:
                         seen[(t - st) // 60] = (t, float(h["p"]))  # one sample per minute (last)
