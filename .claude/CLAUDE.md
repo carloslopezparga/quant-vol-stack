@@ -55,14 +55,22 @@ Primera vez: comprueba si llega a `https://gamma-api.polymarket.com/markets?limi
 | `volstack/demo.py`, `dashboard_glass.html` | el panel con datos inventados (`python -m volstack demo --speed 10`, puerto 8766); el panel anterior, servido en `/glass` |
 | `volstack/feeds.py` | Binance (velas para el HAR) y `ChainlinkHub` (S, K y liquidación) |
 | `volstack/polymarket.py` | mercados (Gamma), `BookStream` (books por websocket), resolución y precio a batir oficial |
-| `volstack/replay.py` | estrategia contra los order books grabados (dataset de Hugging Face) |
+| `volstack/replay.py` | estrategia contra los order books grabados (dataset de Hugging Face); mismas reglas que `paper` |
+| `scripts/edge_study.py`, `scripts/holdout.py` | estudio de edge (días de ajuste) y validación con las reglas congeladas sobre días nuevos |
+| `scripts/gamma_labels.py`, `replay_labels/` | etiquetas de Gamma para `replay`: inicio, tokens Up/Down, comisión, precio a batir, resultado |
 | `volstack/backtest.py`, `report.py` | backtest walk-forward de calibración + informe HTML |
 | `scripts/make_readme_assets.py` | regenera las imágenes del README |
 
 ## Afinar
 
 - Cada cambio se evalúa con `replay` sobre los mismos días de ajuste y se apunta en
-  `docs/EXPERIMENTS.md`. Hay días de prueba final reservados: no se usan para ajustar.
+  `docs/EXPERIMENTS.md`, que tiene el calendario (ajuste / validación / prueba final). Los días de
+  prueba final no se miran ni para ajustar ni «para ver cómo va».
+- El historial de precios del CLOB (`/prices-history`, `/batch-prices-history`) está retirado
+  (410, dic 2026). El nuevo (`data-api.polymarket.com/v2/prices-history`) solo guarda velas de 1 min
+  ~7 días: `python scripts/holdout.py archive` guarda la última semana sin analizarla.
+- `replay` con `--labels` (de `scripts/gamma_labels.py`) usa el precio a batir, el inicio, los tokens,
+  la comisión y el resultado oficiales; sin etiquetas los infiere y avisa en el docstring de qué puede fallar.
 - Mira siempre «edge esperado → real»: si el real va muy por debajo, el modelo sobrestima su ventaja.
 - Datos: Bitstamp 1 min se descarga solo de GitHub. El dataset de Hugging Face es «gated»:
   Carlos tiene que aceptar las condiciones y crear su propio token; no lo pidas por chat.
