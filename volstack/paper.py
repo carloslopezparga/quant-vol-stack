@@ -42,7 +42,7 @@ from .model import VolStackModel
 from .polymarket import (WINDOW_S, BookStream, fetch_book, fetch_market, fetch_price_to_beat,
                          fetch_resolution, market_slug, window_start)
 from .pricing import twap_expected_log
-from .strategy import Position, StrategyConfig, decide, execute
+from .strategy import Position, StrategyConfig, decide, execute, LiquidityLedger  # noqa: F401  (LiquidityLedger re-exported)
 
 DASHBOARD_HTML = Path(__file__).with_name("dashboard.html")
 DASHBOARD_GLASS = Path(__file__).with_name("dashboard_glass.html")  # the previous look, kept at /glass
@@ -96,35 +96,6 @@ def _r(x, n=4):
         return None
     x = float(x)
     return round(x, n) if np.isfinite(x) else None
-
-
-class LiquidityLedger:
-    """Our paper fills never touch the real book. Shares we took at a price stay
-    unavailable and come back with a half-life (makers requoting); a level that
-    disappears from the book takes our consumption with it."""
-
-    def __init__(self, half_life_s: float = 20.0):
-        self.h = half_life_s
-        self.taken: dict[str, dict[float, list]] = {}
-
-    def effective(self, token: str, book, now: float) -> dict:
-        lv = self.taken.get(token, {})
-        prices = {p for p, _ in book.asks}
-        out = {}
-        for p in list(lv):
-            s, t = lv[p]
-            rem = s * 0.5 ** ((now - t) / self.h)
-            if p not in prices or rem < 0.01:
-                lv.pop(p)
-                continue
-            out[p] = rem
-        return out
-
-    def record(self, token: str, before: dict, after: dict, now: float):
-        lv = self.taken.setdefault(token, {})
-        for p, v in after.items():
-            if v - before.get(p, 0.0) > 1e-9:
-                lv[p] = [v, now]
 
 
 class MarketRunner:
@@ -255,8 +226,9 @@ class MarketRunner:
     async def _books(self, session, now):
         m = self.market
         bs = self.eng.books
-        if bs is not None and bs.has(m.up_token) and bs.has(m.down_token):
+        if bs is not None and bs.fresh(m.up_token, now) and bs.fresh(m.down_token, now):
             return bs.book(m.up_token), bs.book(m.down_token), "ws"
+        # websocket books missing or possibly stale (reconnecting, quiet socket): REST, at most 1/s
         t, bu, bd = self._rest_books
         if now - t >= 1.0 or bu is None:
             bu, bd = await asyncio.gather(fetch_book(session, m.up_token), fetch_book(session, m.down_token))

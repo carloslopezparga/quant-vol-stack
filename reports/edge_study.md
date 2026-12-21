@@ -5,6 +5,12 @@ Generado por `scripts/edge_study.py`. Mercados que empiezan entre **2026-11-13 1
 <!--CONCLUSIONES-->
 ## Conclusiones
 
+> **Actualización 2026-12-21 — validación fuera de muestra.** Aplicadas congeladas a 7 días nuevos (14–21 dic,
+> `reports/holdout.md`), las reglas de este estudio no repiten: D da **−0,0 % [−10, +8]** (aquí +10,2 %) y los
+> defaults de `paper`, +1,3 % [−10, +12]. El peso óptimo del blend con el mercado cae a 0 (0,11 con el modelo
+> corregido, sin mejora apreciable): el modelo no añade información al precio. Lo de abajo se queda como hipótesis de partida, no como resultado. Además, el endpoint de
+> historial del CLOB que usa este estudio está retirado (HTTP 410); `scripts/edge_study.py` ya usa el nuevo.
+
 **Muestra.** 14 días (13–27 nov 2026), 21 428 mercados con precio (BTC/ETH/SOL/XRP × 5m/15m), 113 220
 observaciones mercado×minuto. Para afinar es poco: una sola semana fuera de muestra, un solo régimen (BTC
 bajando de ~69k a ~61k), BTC pasó de fee 0.01 a 0.05 a mitad de muestra y se han probado muchas
