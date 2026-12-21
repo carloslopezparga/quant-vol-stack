@@ -20,8 +20,9 @@ validación principal, con datos de 1 min, D en 15m daba −12,6 % (307 operacio
   corregido), con λ óptimo 0,74 y w 0,10.
 
 **Para los defaults de `paper`:** ninguno de los dos periodos justifica mantener ni quitar los 15m con
-confianza. Lo prudente es dejarlos fuera hasta que una prueba con libros reales diga otra cosa: son los mercados
-más finos (ETH/SOL/XRP 15m, volumen mediano de $1k a $4,4k), justo donde mid + 0,01 es más optimista.
+confianza. Lo prudente es dejarlos fuera hasta que una prueba con libros reales diga otra cosa: ETH/SOL/XRP 15m tienen
+libros finos (volumen mediano de $1k a $4,4k), donde mid + 0,01 es más optimista, y el dataset de libros reales
+solo cubre mercados de 5 min, así que no hay forma rápida de comprobarlos.
 <!--/CONCLUSIONES-->
 
 ## Método

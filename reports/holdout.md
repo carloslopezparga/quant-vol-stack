@@ -19,21 +19,29 @@ normal es que empeore.
 | **P · defaults de `paper`** | no evaluada | **+1,3 %** | [−10, +12] | +26 % |
 
 1. **El modelo no añade información al precio.** El mercado tiene mejor log loss (0,4716) que cualquier variante
-   (corregido ×0,75: 0,4757). El peso óptimo del blend modelo–mercado es **0,00** en 5m y en 15m (en el estudio,
-   0,12–0,30). Lo único que se confirma es la dirección del arreglo de escala: λ óptimo 0,68–0,71, el modelo
-   sigue saliendo demasiado ancho.
+   (corregido ×0,75: 0,4757). El peso óptimo del blend con el modelo K-TWAP es **0,00** en 5m y en 15m (en el
+   estudio, 0,12–0,30); con el modelo corregido sale 0,11, pero mejora el log loss en solo 0,00006 y, ajustado en
+   los días 1–4 y probado en los 5–7, queda peor que el mercado. Lo único que se confirma es la dirección del
+   arreglo de escala: λ óptimo 0,68–0,71, el modelo sigue saliendo demasiado ancho.
 2. **La ventaja esperada no se materializa.** D esperaba +26 %/$ y sacó 0. En el estudio el real era ~0,4 del
    esperado; aquí, ~0. Con un modelo sin información extra, un edge «grande» sobre el mid casi siempre es un error
    del modelo, no del mercado.
 3. **Los defaults de `paper` (P) no tienen respaldo.** +1,3 % con IC de −10 a +12; quitando el mejor día, −6,5 %.
-   Pierden fuerte en SOL 15m (−51 %) y XRP 15m (−21 %), que además son los más finos (volumen mediano < $2k).
+   Pierden fuerte en SOL 15m (−51 %) y XRP 15m (−21 %); la finura del libro no lo explica por sí sola: SOL y
+   XRP 5m, igual de finos (volumen mediano $1–1,3k), dan +3 %.
    Con una sola compra por mercado en vez de una por minuto, P pasa a −2,8 %.
-4. **La única pista: BTC 5m y ETH 5m** (definido antes de mirar, como «P-líq»): +19,3 % con 118 operaciones,
-   IC90 por hora [−2, +36]. Es débil: el 90 % del P&L sale de un solo día (15 dic) y sin él queda en +2,5 %.
+4. **La única pista: BTC 5m y ETH 5m** («P-líq», fijada en el código antes de la primera ejecución, siguiendo
+   la recomendación del estudio; git no lo prueba porque entró en un solo commit): +19,3 % con 118 operaciones,
+   IC90 por hora [−2, +36] y por día [−3, +41]. Es débil: el 90 % del P&L sale de un solo día (15 dic), sin él
+   queda en +2,5 %, y con λ entre 0,70 y 0,80 va de +11 % a +27 %.
    Coincide con el BTC 5m del estudio (+9,7 % [−1, +20]). No basta para operar; sí para probarlo con libros reales.
 5. **Medida.** El historial nuevo (`v2/prices-history`) sella cada vela al inicio y su información es de ese
    instante (correlación máxima con S en la marca, 0,9455); se mantiene el retraso de 10 s del estudio. El
    signo de la media de 60 s de Binance coincide con el resultado oficial en el 98,6–99,6 % de los mercados.
+
+**Robustez (comprobada aparte).** Con el λ por grupo del estudio (0,70–0,83) en vez de 0,75 para todo, D da
++0,4 % y P +1,4 %; con λ entre 0,70 y 0,80, D queda entre +0,9 % y +1,7 %. Una revisión independiente recalculó
+las cifras de esta sección desde los datos, con código propio, y coinciden.
 
 **Qué no hay que hacer:** reajustar reglas con estos días. Ya se han mirado; cualquier cambio nuevo se prueba en
 días archivados a partir del 21 dic (prueba final) o en `replay`.
