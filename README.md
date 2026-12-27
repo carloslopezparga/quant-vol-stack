@@ -1,6 +1,23 @@
-<p align="center">
-  <img src="docs/hero.svg" alt="quant-vol-stack: HAR volatility + Student-t pricing. Paper-trading simulator for Polymarket's 5- and 15-minute crypto Up/Down markets. Simulation only: fake money, no real orders." width="100%">
-</p>
+<picture>
+  <source media="(prefers-color-scheme: dark) and (prefers-reduced-motion: reduce)" srcset="docs/readme/banner-dark.webp">
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/readme/banner-light.webp">
+  <source type="image/avif" media="(prefers-color-scheme: dark)" srcset="docs/readme/banner-dark.avif">
+  <source type="image/avif" srcset="docs/readme/banner-light.avif">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/banner-dark.webp">
+  <img src="docs/readme/banner-light.webp" width="100%" alt="Twelve translucent sheets in a row, each one the fitted Student-t density for one horizon: tall and narrow at 3 minutes, low and wide at 14, split at the price to beat into a cyan half (Up) and an orange half (Down).">
+</picture>
+
+# Quant Vol Stack
+
+**HAR volatility and a Student-t to price Polymarket's 5- and 15-minute Up/Down markets, with a paper-trading simulator to test it honestly.**
+
+<sub>The picture is the model: one sheet per horizon, from 3 to 14 minutes before the close, with the tails and scales of <a href="models/model.json"><code>models/model.json</code></a>. The price to beat splits each sheet into Up (cyan) and Down (orange).</sub>
+
+| Question | Answer so far |
+|---|---|
+| Are the probabilities good? | Yes: log loss **6–7 % better** than the naive model over 1.51 M out-of-sample decisions |
+| Do they beat the market price? | **No.** With the rules frozen, on 7 new days (10,752 markets) the edge found earlier vanished: −0.0 % per dollar, 90 % interval [−10, +8] |
+| Does it trade real money? | No. It only reads public data and simulates |
 
 > [!WARNING]
 > **Simulation only.** Paper trading with a fake-money account: the code reads public market data and
@@ -43,7 +60,7 @@ use `replay` with the recorded books ([polydata5/polymarket-updown-5m-ws](https:
 
 <p align="center">
   <img src="docs/assets/dashboard.webp" alt="Simulator dashboard: fake-money account, model versus order book, ask curve, phase portrait, model inputs, ranked entries, simulated fills and edge tests" width="100%">
-  <br><sub>Dashboard with synthetic demo data (<code>python -m volstack demo</code>), not results. Screenshot from the previous colour theme.</sub>
+  <br><sub>Dashboard with synthetic demo data (<code>python -m volstack demo</code>), not results.</sub>
 </p>
 
 ## Architecture
@@ -105,10 +122,17 @@ Data: Bitstamp BTC/USD 1-min bars via [ff137/bitstamp-btcusd-minute-data](https:
   <img src="docs/assets/calibration.png" alt="Calibration curve: HAR + Student-t sits on the diagonal" width="34%">
 </p>
 
-**What this does not show:** profit on Polymarket. Calibration is not edge against the book. The simulator
+### Out-of-sample check of the trading rules
+
+An [edge study](reports/edge_study.md) on two weeks of November picked the entry rules, and its best one showed +10.2 % per dollar.
+Applied without changes to 7 later days (14–21 Dec 2026), it gave −0.0 %, and the simulator's default rules +1.3 % with a 90 % interval of [−10, +12].
+On those days the market price had a better log loss than the model, so a large gap between the two was usually the model's mistake.
+The full report, with the robustness checks and what stays reserved for a final test, is in [`reports/holdout.md`](reports/holdout.md) (Spanish).
+
+**What the backtest does not show:** profit on Polymarket. Calibration is not edge against the book. The simulator
 fills at the book it just read, with no latency or queue, so it is optimistic; it trades as a taker only; and
 the model is trained on Bitstamp while the markets settle on Chainlink, which matters when S is close to K.
-The entry filters of `paper` come from [`reports/edge_study.md`](reports/edge_study.md).
+The entry filters of `paper` come from the edge study, and the check above gives them no support.
 
 ## Disclaimer
 
@@ -122,3 +146,7 @@ Prediction markets are restricted in some jurisdictions; check the rules where y
 [MIT](LICENSE) © 2026 Carlos López Parga.
 
 <sub>Design tokens for the hero and the dashboard: [`.design/DESIGN.md`](.design/DESIGN.md).</sub>
+
+---
+
+<sub>By <a href="https://github.com/carloslopezparga">Carlos López Parga</a> · <a href="https://www.linkedin.com/in/carloslopezparga">LinkedIn</a> · the picture is a <a href="https://github.com/carloslopezparga/carloslopezparga/tree/main/scripts/blender">Blender scene written in Python</a></sub>
