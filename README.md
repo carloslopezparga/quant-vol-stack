@@ -121,19 +121,29 @@ Last fit, per horizon: tail index ν from 3.04 (1 min) to 4.24 (14 min); HAR R²
 Fat tails do more than extra HAR lags: with a normal distribution, the extended HAR gets about half of the gain.
 
 Source: [`reports/backtest_report.html`](reports/backtest_report.html) (`python -m volstack backtest`).
-Charts below: the same backtest, drawn by `scripts/make_readme_assets.py`.
+Charts below: the same backtest, drawn by `scripts/readme_charts.py`.
 Data: Bitstamp BTC/USD 1-min bars via [ff137/bitstamp-btcusd-minute-data](https://github.com/ff137/bitstamp-btcusd-minute-data).
 
-<p align="center">
-  <img src="docs/assets/logloss_by_tau.png" alt="Log-loss improvement by minutes left: HAR + Student-t improves about 10% one minute before the close and 2% at fourteen minutes" width="64%">
-  <img src="docs/assets/calibration.png" alt="Calibration curve: HAR + Student-t sits on the diagonal" width="34%">
-</p>
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/assets/backtest-tall-dark.svg">
+  <source media="(max-width: 600px)" srcset="docs/assets/backtest-tall-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/backtest-wide-dark.svg">
+  <img src="docs/assets/backtest-wide-light.svg" width="100%" alt="Two charts. Log loss against the naive model by minutes left: both Student-t models improve from 1.8% at fourteen minutes to more than 10% at one minute, while the ones with a normal stay under 4.2%. Calibration: the Student-t model is within about 1 point of what happens at every probability, and the naive model is off by up to 5.">
+</picture>
 
 ### Out-of-sample check of the trading rules
 
 An [edge study](reports/edge_study.md) on two weeks of November picked the entry rules, and its best one showed +10.2 % per dollar.
 Applied without changes to 7 later days (14–21 Dec 2026), it gave −0.0 %, and the simulator's default rules +1.3 % with a 90 % interval of [−10, +12].
 On those days the market price had a better log loss than the model, so a large gap between the two was usually the model's mistake.
+
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/assets/holdout-tall-dark.svg">
+  <source media="(max-width: 600px)" srcset="docs/assets/holdout-tall-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/holdout-wide-dark.svg">
+  <img src="docs/assets/holdout-wide-light.svg" width="100%" alt="Return per dollar of five entry rules. In the November study, rules C, D and E gave 5.3, 10.2 and 7.1%; in 7 new days of December they gave minus 0.9, minus 0.0 and 0.3%, with 90% intervals that include zero. The simulator defaults gave 1.3%, between minus 10 and 12. The uncorrected rule A lost 8.2% in the study and 9.6% in the new days.">
+</picture>
+
 The full report, with the robustness checks and what stays reserved for a final test, is in [`reports/holdout.md`](reports/holdout.md) (Spanish).
 
 **What the backtest does not show:** profit on Polymarket. Calibration is not edge against the book. The simulator

@@ -1,0 +1,195 @@
+"""The charts of the README: SVG, one layout for a computer and one for a phone, in GitHub's two themes.
+
+    python scripts/readme_charts.py            # redraws docs/assets/*.svg from docs/assets/readme_charts.json
+    python scripts/readme_charts.py --data     # first refreshes the backtest numbers from reports/backtest.pkl
+
+The JSON holds every number that is drawn, so the charts can be redrawn, or checked, without running the
+quarter-of-an-hour backtest. The hold-out numbers are the table at the top of reports/holdout.md.
+Drawing uses the standard library only.
+"""
+from __future__ import annotations
+
+import json
+import sys
+from html import escape
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / "docs" / "assets"
+DATA = OUT / "readme_charts.json"
+
+THEMES = {
+    "dark": {"page": "#0d1117", "text": "#f0f6fc", "soft": "#9198a1", "grid": "#262c36", "axis": "#656c76",
+             "a": "#22a5b5", "b": "#e8622a", "c": "#7d8df5", "grey": "#9198a1"},
+    "light": {"page": "#ffffff", "text": "#1f2328", "soft": "#59636e", "grid": "#e4e8ec", "axis": "#8c959f",
+              "a": "#1598a8", "b": "#e8551a", "c": "#3d5bd9", "grey": "#7d8590"},
+}
+FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif"
+
+# column of the backtest, name in the legend, colour
+BY_MINUTE = [("ext_HAR_t", "extended HAR + Student-t", "a"), ("tweet_HAR_t", "HAR(1,5,15) + Student-t", "b"),
+             ("ext_HAR_gauss", "extended HAR + normal", "c"), ("ewma_gauss", "EWMA vol + normal", "grey")]
+CALIBRATION = [("tweet_HAR_t", "HAR(1,5,15) + Student-t", "b"), ("naive_gauss", "naive (30-day vol, normal)", "grey")]
+
+
+def refresh() -> None:
+    """Take the numbers of the two backtest charts out of reports/backtest.pkl."""
+    import pickle
+
+    sys.path.insert(0, str(ROOT))
+    from volstack import backtest as bt
+
+    with open(ROOT / "reports" / "backtest.pkl", "rb") as f:
+        rows = pickle.load(f).rows
+    tau = bt.by_tau(rows).loc[15]
+    data = json.loads(DATA.read_text(encoding="utf-8"))
+    data["by_minute"] = {c: [[int(t), round(100 * (1 - v / n), 3)] for t, v, n in zip(tau.index, tau[c], tau["naive_gauss"], strict=True)]
+                         for c, *_ in BY_MINUTE}
+    g = rows[rows.window == 15]
+    data["calibration"] = {}
+    for c, *_ in CALIBRATION:
+        r = bt.reliability(g, c, bins=20)
+        data["calibration"][c] = [[round(p, 4), round(y, 4)] for p, y, n in zip(r.p_mean, r.y_mean, r.n, strict=True) if n > 200]
+    DATA.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
+
+
+class Svg:
+    def __init__(self, w: float, h: float, theme: dict):
+        self.w, self.h, self.t, self.p = w, h, theme, []
+
+    def text(self, x, y, s, size=13, fill="soft", anchor="start", weight=400, halo=False):
+        """`halo` clears the grid behind the letters."""
+        back = f' paint-order="stroke" stroke="{self.t["page"]}" stroke-width="6" stroke-linejoin="round"' if halo else ""
+        self.p.append(f'<text x="{x:.1f}" y="{y:.1f}" font-size="{size}" fill="{self.t[fill]}" text-anchor="{anchor}" '
+                      f'font-weight="{weight}"{back}>{escape(s)}</text>')
+
+    def line(self, x1, y1, x2, y2, stroke="grid", w=1.0, dash="", cap="butt"):
+        d = f' stroke-dasharray="{dash}"' if dash else ""
+        self.p.append(f'<path d="M{x1:.1f} {y1:.1f}L{x2:.1f} {y2:.1f}" stroke="{self.t[stroke]}" stroke-width="{w}" stroke-linecap="{cap}"{d}/>')
+
+    def curve(self, pts, stroke, w=2.0):
+        d = "L".join(f"{x:.1f} {y:.1f}" for x, y in pts)
+        self.p.append(f'<path d="M{d}" stroke="{self.t[stroke]}" stroke-width="{w}" fill="none" stroke-linejoin="round" stroke-linecap="round"/>')
+
+    def dot(self, x, y, fill, r=4.5, hollow=False, ring=True):
+        if not ring:
+            self.p.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r}" fill="{self.t[fill]}"/>')
+        elif hollow:
+            self.p.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r - .5}" fill="{self.t["page"]}" stroke="{self.t[fill]}" stroke-width="2"/>')
+        else:
+            self.p.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r}" fill="{self.t[fill]}" stroke="{self.t["page"]}" stroke-width="2"/>')
+
+    def out(self) -> str:
+        return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {self.w:g} {self.h:g}" width="{self.w:g}" height="{self.h:g}" '
+                f'font-family="{FONT}">\n' + "\n".join(self.p) + "\n</svg>\n")
+
+
+def signed(v: float, digits: int = 1) -> str:
+    return f"{v:+.{digits}f}".replace("-", "−") + " %"
+
+
+def legend(s: Svg, x: float, y: float, items, step: float = 20) -> None:
+    for i, (name, colour) in enumerate(items):
+        s.line(x, y + i * step - 4, x + 18, y + i * step - 4, colour, 3, cap="round")
+        s.text(x + 26, y + i * step, name, 13, "text")
+
+
+def by_minute(s: Svg, d: dict, x: float, y: float, w: float, h: float) -> None:
+    s.text(x, y, "Better near the close, thanks to the fat tails", 15, "text", weight=600)
+    s.text(x, y + 20, "Log loss cut against the naive model, 15-minute markets", 12.5)
+    legend(s, x, y + 46, [(n, c) for _, n, c in BY_MINUTE])
+    left, right, top, bottom = x + 34, x + w - 50, y + 134, y + h - 38
+    fx, fy = lambda t: right - (t - 1) / 13 * (right - left), lambda v: bottom - v / 12 * (bottom - top)
+    for v in (0, 4, 8, 12):
+        s.line(left, fy(v), right, fy(v), "axis" if v == 0 else "grid")
+        s.text(left - 8, fy(v) + 4, f"{v} %" if v else "0", 12, anchor="end")
+    for t in (14, 10, 5, 1):
+        s.text(fx(t), bottom + 18, str(t), 12, anchor="middle")
+    s.text((left + right) / 2, bottom + 35, "minutes left", 12, anchor="middle")
+    for c, _, colour in reversed(BY_MINUTE):
+        pts = [(fx(t), fy(v)) for t, v in d[c]]
+        s.curve(pts, colour)
+        s.dot(*pts[0], colour)
+    for c in ("ext_HAR_t", "ewma_gauss", "ext_HAR_gauss"):
+        s.text(right + 9, fy(d[c][0][1]) + 4, f"{d[c][0][1]:.1f} %", 12.5, "text", weight=600)
+
+
+def calibration(s: Svg, d: dict, x: float, y: float, w: float, h: float) -> None:
+    s.text(x, y, "When it says 60 %, it happens 60 %", 15, "text", weight=600)
+    s.text(x, y + 20, "Observed minus predicted, in points: 0 is perfect", 12.5)
+    legend(s, x, y + 46, [(n, c) for _, n, c in CALIBRATION])
+    left, right, top, bottom = x + 34, x + w - 8, y + 94, y + h - 38
+    fx, fy = lambda p: left + p * (right - left), lambda e: (top + bottom) / 2 - e / 6 * (bottom - top) / 2
+    for v in (6, 3, 0, -3, -6):
+        s.line(left, fy(v), right, fy(v), "axis" if v == 0 else "grid")
+        s.text(left - 8, fy(v) + 4, f"{v:+d}".replace("-", "−") if v else "0", 12, anchor="end")
+    for p in (0, .25, .5, .75, 1):
+        s.text(fx(p), bottom + 18, f"{100 * p:.0f} %", 12, anchor="middle" if p < 1 else "end")
+    s.text((left + right) / 2, bottom + 35, "what the model says for Up", 12, anchor="middle")
+    for c, _, colour in reversed(CALIBRATION):
+        pts = [(fx(p), fy(100 * (o - p))) for p, o in d[c]]
+        s.curve(pts, colour)
+        for q in pts:
+            s.dot(*q, colour, 3, ring=False)
+
+
+def backtest(theme: dict, d: dict, phone: bool) -> str:
+    if phone:
+        s = Svg(340, 742, theme)
+        by_minute(s, d["by_minute"], 4, 18, 332, 356)
+        calibration(s, d["calibration"], 4, 414, 332, 322)
+    else:
+        s = Svg(830, 368, theme)
+        by_minute(s, d["by_minute"], 4, 18, 416, 346)
+        calibration(s, d["calibration"], 462, 18, 364, 346)
+    return s.out()
+
+
+def holdout(theme: dict, d: dict, phone: bool) -> str:
+    rows, step = d["holdout"], 54 if phone else 38
+    w = 340 if phone else 830
+    left, right, top = (12, 328, 118) if phone else (244, 744, 104)
+    bottom = top + step * len(rows)
+    s = Svg(w, bottom + 46, theme)
+    fx = lambda v: left + (v + 16) / 30 * (right - left)
+    s.text(4, 18, "The gain of the study did not come back", 15, "text", weight=600)
+    s.text(4, 38, "Return per dollar of each entry rule, simulated", 12.5)
+    kx, ky = 4, 64
+    s.dot(kx + 9, ky - 4, "grey", 5, hollow=True)
+    s.text(kx + 26, ky, "edge study, November", 13, "text")
+    kx, ky = (4, 84) if phone else (214, 64)
+    s.line(kx, ky - 4, kx + 18, ky - 4, "a", 3, cap="round")
+    s.dot(kx + 9, ky - 4, "a", 5)
+    s.text(kx + 26, ky, "7 new days, December, with 90 % interval", 13, "text")
+    for v in (-15, -10, -5, 0, 5, 10):
+        s.line(fx(v), top - 8, fx(v), bottom, "grid")
+        s.text(fx(v), bottom + 18, f"{v:+d} %".replace("-", "−") if v else "0", 12, anchor="middle")
+    s.line(fx(0), top - 8, fx(0), bottom, "soft", 1.5, "6 4")
+    s.text(fx(0), bottom + 36, "break-even", 12, anchor="middle")
+    for i, r in enumerate(rows):
+        y = top + step * i + (38 if phone else 18)
+        if phone:
+            s.text(4, y - 17, r["name"], 13, "text", halo=True)
+            s.text(w - 4, y - 17, signed(r["new"]), 13, "text", "end", 600, halo=True)
+        else:
+            s.text(4, y + 4.5, r["name"], 13.5, "text")
+            s.text(w - 4, y + 4.5, signed(r["new"]), 13.5, "text", "end", 600)
+        s.line(fx(r["low"]), y, fx(r["high"]), y, "a", 3, cap="round")
+        if r["study"] is not None:
+            s.dot(fx(r["study"]), y, "grey", 5.5, hollow=True)
+        s.dot(fx(r["new"]), y, "a", 6)
+    return s.out()
+
+
+def main() -> None:
+    if "--data" in sys.argv:
+        refresh()
+    d = json.loads(DATA.read_text(encoding="utf-8"))
+    for theme, colours in THEMES.items():
+        for size in ("wide", "tall"):
+            for name, draw in (("backtest", backtest), ("holdout", holdout)):
+                (OUT / f"{name}-{size}-{theme}.svg").write_text(draw(colours, d, size == "tall"), encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main()
