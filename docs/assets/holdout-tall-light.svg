@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 434" width="340" height="434" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif">
+<text x="4.0" y="18.0" font-size="15" fill="#1f2328" text-anchor="start" font-weight="600">The gain of the study did not come back</text>
+<text x="4.0" y="38.0" font-size="12.5" fill="#59636e" text-anchor="start" font-weight="400">Return per dollar of each entry rule, simulated</text>
+<circle cx="13.0" cy="60.0" r="4.5" fill="#ffffff" stroke="#7d8590" stroke-width="2"/>
+<text x="30.0" y="64.0" font-size="13" fill="#1f2328" text-anchor="start" font-weight="400">edge study, November</text>
+<path d="M4.0 80.0L22.0 80.0" stroke="#1598a8" stroke-width="3" stroke-linecap="round"/>
+<circle cx="13.0" cy="80.0" r="5" fill="#1598a8" stroke="#ffffff" stroke-width="2"/>
+<text x="30.0" y="84.0" font-size="13" fill="#1f2328" text-anchor="start" font-weight="400">7 new days, December, with 90 % interval</text>
+<path d="M22.5 110.0L22.5 388.0" stroke="#e4e8ec" stroke-width="1.0" stroke-linecap="butt"/>
+<text x="22.5" y="406.0" font-size="12" fill="#59636e" text-anchor="middle" font-weight="400">−15 %</text>
+<path d="M75.2 110.0L75.2 388.0" stroke="#e4e8ec" stroke-width="1.0" stroke-linecap="butt"/>
+<text x="75.2" y="406.0" font-size="12" fill="#59636e" text-anchor="middle" font-weight="400">−10 %</text>
+<path d="M127.9 110.0L127.9 388.0" stroke="#e4e8ec" stroke-width="1.0" stroke-linecap="butt"/>
+<text x="127.9" y="406.0" font-size="12" fill="#59636e" text-anchor="middle" font-weight="400">−5 %</text>
+<path d="M180.5 110.0L180.5 388.0" stroke="#e4e8ec" stroke-width="1.0" stroke-linecap="butt"/>
+<text x="180.5" y="406.0" font-size="12" fill="#59636e" text-anchor="middle" font-weight="400">0</text>
+<path d="M233.2 110.0L233.2 388.0" stroke="#e4e8ec" stroke-width="1.0" stroke-linecap="butt"/>
+<text x="233.2" y="406.0" font-size="12" fill="#59636e" text-anchor="middle" font-weight="400">+5 %</text>
+<path d="M285.9 110.0L285.9 388.0" stroke="#e4e8ec" stroke-width="1.0" stroke-linecap="butt"/>
+<text x="285.9" y="406.0" font-size="12" fill="#59636e" text-anchor="middle" font-weight="400">+10 %</text>
+<path d="M180.5 110.0L180.5 388.0" stroke="#59636e" stroke-width="1.5" stroke-linecap="butt" stroke-dasharray="6 4"/>
+<text x="180.5" y="424.0" font-size="12" fill="#59636e" text-anchor="middle" font-weight="400">break-even</text>
+<text x="4.0" y="139.0" font-size="13" fill="#1f2328" text-anchor="start" font-weight="400" paint-order="stroke" stroke="#ffffff" stroke-width="6" stroke-linejoin="round">A · uncorrected, any price</text>
+<text x="336.0" y="139.0" font-size="13" fill="#1f2328" text-anchor="end" font-weight="600" paint-order="stroke" stroke="#ffffff" stroke-width="6" stroke-linejoin="round">−9.6 %</text>
+<path d="M22.5 156.0L138.4 156.0" stroke="#1598a8" stroke-width="3" stroke-linecap="round"/>
+<circle cx="94.2" cy="156.0" r="5.0" fill="#ffffff" stroke="#7d8590" stroke-width="2"/>
+<circle cx="79.4" cy="156.0" r="6" fill="#1598a8" stroke="#ffffff" stroke-width="2"/>
+<text x="4.0" y="193.0" font-size="13" fill="#1f2328" text-anchor="start" font-weight="400" paint-order="stroke" stroke="#ffffff" stroke-width="6" stroke-linejoin="round">C · corrected, edge ≥ 0.05</text>
+<text x="336.0" y="193.0" font-size="13" fill="#1f2328" text-anchor="end" font-weight="600" paint-order="stroke" stroke="#ffffff" stroke-width="6" stroke-linejoin="round">−0.9 %</text>
+<path d="M127.9 210.0L212.1 210.0" stroke="#1598a8" stroke-width="3" stroke-linecap="round"/>
+<circle cx="236.4" cy="210.0" r="5.0" fill="#ffffff" stroke="#7d8590" stroke-width="2"/>
+<circle cx="171.1" cy="210.0" r="6" fill="#1598a8" stroke="#ffffff" stroke-width="2"/>
+<text x="4.0" y="247.0" font-size="13" fill="#1f2328" text-anchor="start" font-weight="400" paint-order="stroke" stroke="#ffffff" stroke-width="6" stroke-linejoin="round">D · corrected, edge ≥ 0.08</text>
+<text x="336.0" y="247.0" font-size="13" fill="#1f2328" text-anchor="end" font-weight="600" paint-order="stroke" stroke="#ffffff" stroke-width="6" stroke-linejoin="round">−0.0 %</text>
+<path d="M75.2 264.0L264.8 264.0" stroke="#1598a8" stroke-width="3" stroke-linecap="round"/>
+<circle cx="288.0" cy="264.0" r="5.0" fill="#ffffff" stroke="#7d8590" stroke-width="2"/>
+<circle cx="180.5" cy="264.0" r="6" fill="#1598a8" stroke="#ffffff" stroke-width="2"/>
+<text x="4.0" y="301.0" font-size="13" fill="#1f2328" text-anchor="start" font-weight="400" paint-order="stroke" stroke="#ffffff" stroke-width="6" stroke-linejoin="round">E · rule C, last 6 minutes</text>
+<text x="336.0" y="301.0" font-size="13" fill="#1f2328" text-anchor="end" font-weight="600" paint-order="stroke" stroke="#ffffff" stroke-width="6" stroke-linejoin="round">+0.3 %</text>
+<path d="M127.9 318.0L243.7 318.0" stroke="#1598a8" stroke-width="3" stroke-linecap="round"/>
+<circle cx="255.3" cy="318.0" r="5.0" fill="#ffffff" stroke="#7d8590" stroke-width="2"/>
+<circle cx="183.7" cy="318.0" r="6" fill="#1598a8" stroke="#ffffff" stroke-width="2"/>
+<text x="4.0" y="355.0" font-size="13" fill="#1f2328" text-anchor="start" font-weight="400" paint-order="stroke" stroke="#ffffff" stroke-width="6" stroke-linejoin="round">P · the simulator&#x27;s defaults</text>
+<text x="336.0" y="355.0" font-size="13" fill="#1f2328" text-anchor="end" font-weight="600" paint-order="stroke" stroke="#ffffff" stroke-width="6" stroke-linejoin="round">+1.3 %</text>
+<path d="M75.2 372.0L306.9 372.0" stroke="#1598a8" stroke-width="3" stroke-linecap="round"/>
+<circle cx="194.2" cy="372.0" r="6" fill="#1598a8" stroke="#ffffff" stroke-width="2"/>
+</svg>
