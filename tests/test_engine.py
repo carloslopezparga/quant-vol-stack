@@ -152,3 +152,22 @@ def test_scale_below_one_sharpens_probabilities():
     p1 = float(m.prob_up(S, K, X, np.array([180.0]))[0])
     p75 = float(m.prob_up(S, K, X, np.array([180.0]), scale=0.75)[0])
     assert 0.5 < p1 < p75 < 1.0
+
+
+def test_ws_books_are_not_used_when_stale():
+    """After a reconnect the old levels stay until a new snapshot; a quiet socket may be half-open."""
+    import time as _t
+
+    from volstack.polymarket import BookStream
+
+    bs = BookStream()
+    now = _t.time()
+    bs.connected, bs.connected_at, bs.last_msg = True, now - 100, now
+    bs._on({"event_type": "book", "asset_id": "a", "asks": [{"price": "0.5", "size": "10"}], "bids": []})
+    assert bs.fresh("a", _t.time())
+    bs.connected_at = _t.time() + 1                    # reconnected after the last snapshot
+    assert bs.has("a") and not bs.fresh("a", _t.time() + 1)
+    bs.connected_at = now - 100
+    assert not bs.fresh("a", _t.time() + 60)           # nothing heard for a minute
+    bs.connected = False
+    assert not bs.fresh("a", _t.time())

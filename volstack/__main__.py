@@ -116,16 +116,21 @@ def cmd_replay(args):
     from .model import VolStackModel
     from .replay import replay_dir
 
+    from .replay import load_labels
+
     bars = _load_bars(args)
     model = VolStackModel.load(args.model)
-    fills, settles = replay_dir(args.hf_root, bars, model, _cfg(args), days=args.days,
-                                window_s=300, latency_steps=args.latency)
+    labels = load_labels(args.labels) if args.labels else None
+    fills, settles = replay_dir(args.hf_root, bars, model, _cfg(args), coin=args.coin.upper(), days=args.days,
+                                window_s=300, latency_steps=args.latency, labels=labels, scale=args.scale,
+                                max_gap_s=args.max_gap, fee_rate=args.fee_rate)
     Path(args.out).mkdir(parents=True, exist_ok=True)
     fills.to_csv(Path(args.out) / "replay_fills.csv", index=False)
     settles.to_csv(Path(args.out) / "replay_settlements.csv", index=False)
     if len(settles):
-        print(f"markets {len(settles)}  spent ${settles.spent.sum():,.2f}  pnl ${settles.pnl.sum():+,.2f}  "
-              f"ROI {settles.pnl.sum() / settles.spent.sum():+.2%}")
+        ok = settles[settles.pnl.notna()]
+        print(f"markets {len(settles)} (unsettled {len(settles) - len(ok)})  spent ${ok.spent.sum():,.2f}  "
+              f"pnl ${ok.pnl.sum():+,.2f}  ROI {ok.pnl.sum() / max(ok.spent.sum(), 1e-9):+.2%}")
 
 
 def main(argv=None):
@@ -204,11 +209,17 @@ def main(argv=None):
     p.add_argument("--hf-root", required=True, help="local clone of polydata5/polymarket-updown-5m-ws")
     p.add_argument("--model", default="models/model.json")
     p.add_argument("--days", nargs="*"); p.add_argument("--latency", type=int, default=1)
-    p.add_argument("--out", default="reports"); p.set_defaults(fn=cmd_replay)
+    p.add_argument("--coin", default="BTC", help="BTC, ETH, SOL, XRP… (files <COIN>_clob / <COIN>_rtds)")
+    p.add_argument("--scale", type=float, default=0.75, help="igual que en paper")
+    p.add_argument("--labels", help="etiquetas de Gamma (scripts/gamma_labels.py): K, inicio, tokens, comisión, resultado")
+    p.add_argument("--max-gap", type=float, default=3.0,
+                   help="sin decisiones ni fills si el stream del CLOB lleva más de N s callado (libro viejo)")
+    p.add_argument("--fee-rate", type=float, help="comisión para todos los mercados (defecto: etiquetas o calendario)")
+    p.add_argument("--out", default="reports")
+    # same entry rules as `paper` in 5-minute markets: edge >= 8c, ask 0.30-0.85, 60-240 s left
+    p.set_defaults(fn=cmd_replay, min_edge=0.08, min_price=0.30, max_price=0.85, min_tau=60.0, max_tau=240.0)
 
     args = ap.parse_args(argv)
-    if args.cmd == "replay" and args.max_tau == 840.0:
-        args.max_tau = 280.0  # 5-minute markets
     args.fn(args)
 
 

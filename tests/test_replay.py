@@ -81,3 +81,71 @@ def test_replay_end_to_end(tmp_path):
         payout = s.up if s.up_won else s.dn
         assert np.isclose(s.pnl, payout - s.spent)
         assert s.spent <= cfg.max_market_usd + s.matched + 1e-6
+
+
+def _fit(bars):
+    return fit_model(bars.iloc[:-30], HARSpec((1, 5, 15)), taus=tuple(range(1, 15)))
+
+
+def _read(path):
+    with gzip.open(path, "rt") as f:
+        return [json.loads(json.loads(line)["raw"]) for line in f]
+
+
+def test_strike_is_the_60s_twap_not_the_spot(tmp_path):
+    """Polymarket's price to beat is the Chainlink 60-s average before the start."""
+    bars, starts = make_day(tmp_path)
+    rt = load_rtds(tmp_path / "BTC_rtds.jsonl.gz")
+    cfg = StrategyConfig(min_edge=0.02, min_tau_s=20, max_tau_s=280, max_trade_usd=20, max_market_usd=100)
+    _, settles = replay_day(tmp_path / "BTC_clob.jsonl.gz", tmp_path / "BTC_rtds.jsonl.gz", bars, _fit(bars), cfg)
+    assert len(settles)
+    for _, s in settles.iterrows():
+        assert np.isclose(s.K, rt.twap60.loc[s.start]) and not np.isclose(s.K, rt.price.loc[s.start])
+        assert s.settled_by == "twap" and s.up_won == (rt.twap60.loc[s.start + 300] >= s.K)
+
+
+def test_labels_set_start_strike_fee_and_outcome(tmp_path):
+    bars, starts = make_day(tmp_path)
+    labels = {f"0xm{j}": {"up": f"up{j}", "down": f"dn{j}", "start": st, "k": 12345.0, "fee_rate": 0.02,
+                          "up_won": j == 0} for j, st in enumerate(starts)}
+    cfg = StrategyConfig(min_edge=0.02, min_tau_s=20, max_tau_s=280, max_trade_usd=20, max_market_usd=100)
+    fills, settles = replay_day(tmp_path / "BTC_clob.jsonl.gz", tmp_path / "BTC_rtds.jsonl.gz", bars, _fit(bars), cfg,
+                                labels=labels)
+    assert len(settles)
+    for _, s in settles.iterrows():
+        lab = labels[s.market]
+        assert s.start == lab["start"] and s.K == 12345.0 and s.fee_rate == 0.02
+        assert s.settled_by == "oficial" and s.up_won == lab["up_won"]
+
+
+def test_no_fills_while_the_clob_stream_is_silent(tmp_path):
+    bars, starts = make_day(tmp_path)
+    st = starts[0]
+    gap = (st + 60, st + 200)
+    frames = [f for f in _read(tmp_path / "BTC_clob.jsonl.gz") if not gap[0] <= int(f["timestamp"]) // 1000 < gap[1]]
+    _write(tmp_path / "BTC_clob.jsonl.gz", frames)
+    cfg = StrategyConfig(min_edge=0.0, min_tau_s=20, max_tau_s=280, max_trade_usd=20, max_market_usd=1000)
+    fills, _ = replay_day(tmp_path / "BTC_clob.jsonl.gz", tmp_path / "BTC_rtds.jsonl.gz", bars, _fit(bars), cfg,
+                          max_gap_s=3.0)
+    assert len(fills)
+    inside = fills[(fills.t > gap[0] + 3) & (fills.t < gap[1])]
+    assert inside.empty
+
+
+def test_replay_cli_uses_the_paper_entry_rules(monkeypatch):
+    import volstack.__main__ as cli
+
+    seen = {}
+    monkeypatch.setattr(cli, "cmd_replay", lambda a: seen.update(vars(a)))
+    monkeypatch.setattr(cli, "cmd_paper", lambda a: seen.update({"paper_" + k: v for k, v in vars(a).items()}))
+    cli.main(["replay", "--hf-root", "x"])
+    cli.main(["paper"])
+    for k in ("min_edge", "min_price", "max_price", "scale"):
+        assert seen[k] == seen["paper_" + k], k
+    assert (seen["min_tau"], seen["max_tau"]) == (60.0, 240.0)  # paper's 5m window (DEFAULT_TAU)
+
+
+def test_default_fee_schedule():
+    from volstack.replay import default_fee_rate
+    assert default_fee_rate("BTC", 1797258600) == 0.05 and default_fee_rate("ETH", 1797258600) == 0.01
+    assert default_fee_rate("BTC", 1794700000) == 0.01 and default_fee_rate("BTC", 1790000000) == 0.07

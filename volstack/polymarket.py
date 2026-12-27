@@ -144,6 +144,8 @@ class BookStream:
         self.trades: dict[str, list] = {}
         self.keep_trades = keep_trades
         self.connected = False
+        self.connected_at = 0.0   # when the current connection was opened
+        self.last_msg = 0.0       # last message of any kind on the current connection
         self.msgs = 0
         self._changed = None
 
@@ -162,6 +164,13 @@ class BookStream:
 
     def has(self, token: str) -> bool:
         return token in self.updated
+
+    def fresh(self, token: str, now: float, max_silence_s: float = 5.0) -> bool:
+        """The book can be traded on: we are connected, it has been refreshed on this connection
+        (a reconnect leaves the old levels behind until the new snapshot) and the socket has not
+        gone quiet (a half-open socket keeps the last book forever)."""
+        return (self.connected and self.updated.get(token, 0.0) >= self.connected_at
+                and now - self.last_msg <= max_silence_s)
 
     def book(self, token: str) -> Book | None:
         if token not in self.updated:
@@ -212,6 +221,7 @@ class BookStream:
             try:
                 async with websockets.connect(CLOB_WS, ping_interval=None, max_size=None) as ws:
                     await ws.send(json.dumps({"assets_ids": subs, "type": "market"}))
+                    self.connected_at = self.last_msg = time.time()
                     self.connected = True
 
                     async def heartbeat():
@@ -221,6 +231,7 @@ class BookStream:
 
                     async def reader():
                         async for msg in ws:
+                            self.last_msg = time.time()  # PONG included: the socket is alive
                             if not msg or msg[0] not in "[{":
                                 continue
                             d = json.loads(msg)

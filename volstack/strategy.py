@@ -232,3 +232,32 @@ def execute(order: Order, book: Book, cfg: StrategyConfig, consumed: dict | None
     avg = notional / shares
     return Fill(order.side, shares, avg, fee, cost, order.reason, order.model_value,
                 order.model_value - cost / shares)
+
+
+class LiquidityLedger:
+    """Our paper fills never touch the real book. Shares we took at a price stay
+    unavailable and come back with a half-life (makers requoting); a level that
+    disappears from the book takes our consumption with it."""
+
+    def __init__(self, half_life_s: float = 20.0):
+        self.h = half_life_s
+        self.taken: dict[str, dict[float, list]] = {}
+
+    def effective(self, token: str, book, now: float) -> dict:
+        lv = self.taken.get(token, {})
+        prices = {p for p, _ in book.asks}
+        out = {}
+        for p in list(lv):
+            s, t = lv[p]
+            rem = s * 0.5 ** ((now - t) / self.h)
+            if p not in prices or rem < 0.01:
+                lv.pop(p)
+                continue
+            out[p] = rem
+        return out
+
+    def record(self, token: str, before: dict, after: dict, now: float):
+        lv = self.taken.setdefault(token, {})
+        for p, v in after.items():
+            if v - before.get(p, 0.0) > 1e-9:
+                lv[p] = [v, now]
