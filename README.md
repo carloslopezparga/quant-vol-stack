@@ -95,18 +95,27 @@ Walk-forward calibration backtest on Bitstamp BTC/USD 1-minute bars, 1 Apr 2025 
 monthly on data strictly before each test month: **1.51 M** out-of-sample decisions (813,414 at 15 minutes and 697,220 at 5). Lower log loss means
 better probabilities.
 
-| Market | Model | Log loss | Brier | vs. naive |
-|---|---|---:|---:|---:|
-| 15 min | naive (30-day vol, normal) | 0.4772 | 0.1545 | — |
-| 15 min | EWMA vol + normal | 0.4717 | 0.1518 | −1.15 % |
-| 15 min | extended HAR + normal | 0.4627 | 0.1507 | −3.04 % |
-| 15 min | HAR(1,5,15) + Student-t | 0.4489 | 0.1496 | −5.93 % |
-| 15 min | **extended HAR + Student-t** | **0.4480** | **0.1494** | **−6.13 %** |
-| 5 min | naive (30-day vol, normal) | 0.4629 | 0.1487 | — |
-| 5 min | EWMA vol + normal | 0.4504 | 0.1440 | −2.70 % |
-| 5 min | extended HAR + normal | 0.4444 | 0.1432 | −4.01 % |
-| 5 min | HAR(1,5,15) + Student-t | 0.4312 | 0.1426 | −6.86 % |
-| 5 min | **extended HAR + Student-t** | **0.4304** | **0.1424** | **−7.02 %** |
+**15-minute markets**
+
+| Model | Log loss | Brier |
+|---|---:|---:|
+| naive (30-day vol, normal) | 0.4772 | 0.1545 |
+| EWMA vol + normal | 0.4717<br>−1.15&nbsp;% | 0.1518 |
+| extended HAR + normal | 0.4627<br>−3.04&nbsp;% | 0.1507 |
+| HAR(1,5,15) + Student-t | 0.4489<br>−5.93&nbsp;% | 0.1496 |
+| **extended HAR + Student-t** | **0.4480**<br>**−6.13&nbsp;%** | **0.1494** |
+
+**5-minute markets**
+
+| Model | Log loss | Brier |
+|---|---:|---:|
+| naive (30-day vol, normal) | 0.4629 | 0.1487 |
+| EWMA vol + normal | 0.4504<br>−2.70&nbsp;% | 0.1440 |
+| extended HAR + normal | 0.4444<br>−4.01&nbsp;% | 0.1432 |
+| HAR(1,5,15) + Student-t | 0.4312<br>−6.86&nbsp;% | 0.1426 |
+| **extended HAR + Student-t** | **0.4304**<br>**−7.02&nbsp;%** | **0.1424** |
+
+The percentage under each log loss compares it with the naive model.
 
 Last fit, per horizon: tail index ν from 3.04 (1 min) to 4.24 (14 min); HAR R² from 0.553 to 0.764.
 Fat tails do more than extra HAR lags: with a normal distribution, the extended HAR gets about half of the gain.
