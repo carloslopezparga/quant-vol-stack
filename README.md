@@ -40,20 +40,20 @@ pytest -q
 ```
 
 ```bash
-python -m volstack demo --speed 10 --open     # dashboard on made-up data, no network: http://127.0.0.1:8766
-python -m volstack paper --open               # live simulator, real market data, fake money: http://127.0.0.1:8765
+python -m volstack demo --speed 10 --open   # made-up data, no network
+python -m volstack paper --open             # real market data, fake money
 ```
+
+The dashboard opens at `http://127.0.0.1:8766` (demo) or `:8765` (paper).
 
 On Windows, `scripts\simulador.bat` creates the environment, installs the requirements and starts `paper` with a double click.
 `paper` has to stay running to simulate; the fake balance lives in `runs/account.json`.
 
-| Command | What it does |
-|---|---|
-| `python -m volstack paper --markets btc-15m,btc-5m,eth-15m` | several markets on one fake-money account (`--reset-balance` starts over) |
-| `python -m volstack fit` | fit HAR + Student-t on Bitstamp 1-min BTC bars (downloaded from GitHub) → `models/model.json` |
-| `python -m volstack backtest` | walk-forward calibration backtest → `reports/backtest_report.html` |
-| `python -m volstack replay --hf-root <path>` | the strategy against recorded order books, with `--latency` |
-| `python -m volstack price --S … --K … --tau …` | price one contract by hand (`--tau` in seconds) |
+- `python -m volstack paper --markets btc-15m,btc-5m,eth-15m`<br>Several markets on one fake-money account (`--reset-balance` starts over).
+- `python -m volstack fit`<br>Fit HAR + Student-t on Bitstamp 1-min BTC bars (downloaded from GitHub) → `models/model.json`.
+- `python -m volstack backtest`<br>Walk-forward calibration backtest → `reports/backtest_report.html`.
+- `python -m volstack replay --hf-root <path>`<br>The strategy against recorded order books, with `--latency`.
+- `python -m volstack price --S … --K … --tau …`<br>Price one contract by hand (`--tau` in seconds).
 
 `paper` needs Polymarket's public endpoints. Polymarket is not available everywhere; where it is not,
 use `replay` with the recorded books ([polydata5/polymarket-updown-5m-ws](https://huggingface.co/datasets/polydata5/polymarket-updown-5m-ws), CC-BY-4.0).
@@ -65,15 +65,13 @@ use `replay` with the recorded books ([polydata5/polymarket-updown-5m-ws](https:
 
 ## Architecture
 
-| Stage | Files | What it does |
-|---|---|---|
-| Features | `volstack/features.py` | per-minute variance (Garman–Klass), realized variance over 1, 5, 15 min and longer lags |
-| Volatility | `volstack/har.py` | one HAR regression per horizon (1–14 min) on log variance, Duan smearing; default lags 1, 5, 15, 60, 240, 1440 min + hour-of-day |
-| Pricing | `volstack/pricing.py`, `model.py` | Student-t with tail ν and scale c fitted per horizon; settlement is a 60 s TWAP → `prob_up` |
-| Fees and entry | `volstack/fees.py`, `strategy.py` | taker fee `rate·p·(1−p)` from the market's `feeSchedule`; value and pair-lock rules; fractional Kelly with per-trade and per-market caps |
-| Market data (read-only) | `volstack/feeds.py`, `polymarket.py` | Chainlink (the price Polymarket settles on), Binance bars, Polymarket markets, books by websocket, resolution |
-| Simulator | `volstack/paper.py`, `account.py`, `dashboard.html` | all markets at 4 Hz, fills against the book, one fake-money account, dashboard over websocket |
-| Evaluation | `volstack/backtest.py`, `report.py`, `replay.py` | walk-forward backtest with HTML report; replay against recorded order books |
+- **Features** (`volstack/features.py`). Per-minute variance (Garman–Klass), realized variance over 1, 5, 15 min and longer lags.
+- **Volatility** (`volstack/har.py`). One HAR regression per horizon (1–14 min) on log variance, Duan smearing; default lags 1, 5, 15, 60, 240, 1440 min + hour-of-day.
+- **Pricing** (`volstack/pricing.py`, `model.py`). Student-t with tail ν and scale c fitted per horizon; settlement is a 60 s TWAP → `prob_up`.
+- **Fees and entry** (`volstack/fees.py`, `strategy.py`). Taker fee `rate·p·(1−p)` from the market's `feeSchedule`; value and pair-lock rules; fractional Kelly with per-trade and per-market caps.
+- **Market data (read-only)** (`volstack/feeds.py`, `polymarket.py`). Chainlink (the price Polymarket settles on), Binance bars, Polymarket markets, books by websocket, resolution.
+- **Simulator** (`volstack/paper.py`, `account.py`, `dashboard.html`). All markets at 4 Hz, fills against the book, one fake-money account, dashboard over websocket.
+- **Evaluation** (`volstack/backtest.py`, `report.py`, `replay.py`). Walk-forward backtest with HTML report; replay against recorded order books.
 
 <details>
 <summary>The two equations</summary>
@@ -94,21 +92,21 @@ side when the average cost of a matched Up + Down pair, fees included, stays bel
 ## Results
 
 Walk-forward calibration backtest on Bitstamp BTC/USD 1-minute bars, 1 Apr 2025 → 27 Nov 2026, refitted
-monthly on data strictly before each test month: **1.51 M** out-of-sample decisions. Lower log loss means
+monthly on data strictly before each test month: **1.51 M** out-of-sample decisions (813,414 at 15 minutes and 697,220 at 5). Lower log loss means
 better probabilities.
 
-| Market | Model | Decisions | Log loss | Brier | vs. naive |
-|---|---|---:|---:|---:|---:|
-| 15 min | naive (30-day vol, normal) | 813,414 | 0.4772 | 0.1545 | — |
-| 15 min | EWMA vol + normal | 813,414 | 0.4717 | 0.1518 | −1.15 % |
-| 15 min | extended HAR + normal | 813,414 | 0.4627 | 0.1507 | −3.04 % |
-| 15 min | HAR(1,5,15) + Student-t | 813,414 | 0.4489 | 0.1496 | −5.93 % |
-| 15 min | **extended HAR + Student-t** | 813,414 | **0.4480** | **0.1494** | **−6.13 %** |
-| 5 min | naive (30-day vol, normal) | 697,220 | 0.4629 | 0.1487 | — |
-| 5 min | EWMA vol + normal | 697,220 | 0.4504 | 0.1440 | −2.70 % |
-| 5 min | extended HAR + normal | 697,220 | 0.4444 | 0.1432 | −4.01 % |
-| 5 min | HAR(1,5,15) + Student-t | 697,220 | 0.4312 | 0.1426 | −6.86 % |
-| 5 min | **extended HAR + Student-t** | 697,220 | **0.4304** | **0.1424** | **−7.02 %** |
+| Market | Model | Log loss | Brier | vs. naive |
+|---|---|---:|---:|---:|
+| 15 min | naive (30-day vol, normal) | 0.4772 | 0.1545 | — |
+| 15 min | EWMA vol + normal | 0.4717 | 0.1518 | −1.15 % |
+| 15 min | extended HAR + normal | 0.4627 | 0.1507 | −3.04 % |
+| 15 min | HAR(1,5,15) + Student-t | 0.4489 | 0.1496 | −5.93 % |
+| 15 min | **extended HAR + Student-t** | **0.4480** | **0.1494** | **−6.13 %** |
+| 5 min | naive (30-day vol, normal) | 0.4629 | 0.1487 | — |
+| 5 min | EWMA vol + normal | 0.4504 | 0.1440 | −2.70 % |
+| 5 min | extended HAR + normal | 0.4444 | 0.1432 | −4.01 % |
+| 5 min | HAR(1,5,15) + Student-t | 0.4312 | 0.1426 | −6.86 % |
+| 5 min | **extended HAR + Student-t** | **0.4304** | **0.1424** | **−7.02 %** |
 
 Last fit, per horizon: tail index ν from 3.04 (1 min) to 4.24 (14 min); HAR R² from 0.553 to 0.764.
 Fat tails do more than extra HAR lags: with a normal distribution, the extended HAR gets about half of the gain.
