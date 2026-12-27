@@ -100,20 +100,20 @@ better probabilities.
 | Model | Log loss | Brier |
 |---|---:|---:|
 | naive (30-day vol, normal) | 0.4772 | 0.1545 |
-| EWMA vol + normal | 0.4717<br>−1.15 % | 0.1518 |
-| extended HAR + normal | 0.4627<br>−3.04 % | 0.1507 |
-| HAR(1,5,15) + Student-t | 0.4489<br>−5.93 % | 0.1496 |
-| **extended HAR + Student-t** | **0.4480**<br>**−6.13 %** | **0.1494** |
+| EWMA vol + normal | 0.4717<br>−1.15&nbsp;% | 0.1518 |
+| extended HAR + normal | 0.4627<br>−3.04&nbsp;% | 0.1507 |
+| HAR(1,5,15) + Student-t | 0.4489<br>−5.93&nbsp;% | 0.1496 |
+| **extended HAR + Student-t** | **0.4480**<br>**−6.13&nbsp;%** | **0.1494** |
 
 **5-minute markets**
 
 | Model | Log loss | Brier |
 |---|---:|---:|
 | naive (30-day vol, normal) | 0.4629 | 0.1487 |
-| EWMA vol + normal | 0.4504<br>−2.70 % | 0.1440 |
-| extended HAR + normal | 0.4444<br>−4.01 % | 0.1432 |
-| HAR(1,5,15) + Student-t | 0.4312<br>−6.86 % | 0.1426 |
-| **extended HAR + Student-t** | **0.4304**<br>**−7.02 %** | **0.1424** |
+| EWMA vol + normal | 0.4504<br>−2.70&nbsp;% | 0.1440 |
+| extended HAR + normal | 0.4444<br>−4.01&nbsp;% | 0.1432 |
+| HAR(1,5,15) + Student-t | 0.4312<br>−6.86&nbsp;% | 0.1426 |
+| **extended HAR + Student-t** | **0.4304**<br>**−7.02&nbsp;%** | **0.1424** |
 
 The percentage under each log loss compares it with the naive model.
 
