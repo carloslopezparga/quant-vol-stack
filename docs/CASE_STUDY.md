@@ -1,4 +1,4 @@
-[← README](../README.md)
+[← README](../README.md) &nbsp;·&nbsp; [En español](CASE_STUDY.es.md)
 
 # An edge of +10 % that was not there
 

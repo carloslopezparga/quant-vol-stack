@@ -19,8 +19,8 @@
 
 | Pregunta | Respuesta, por ahora |
 |---|---|
-| ¿Acierta el modelo? | Sí: una pérdida logarítmica un **6–7 % mejor** que la del modelo ingenuo, en 1,51 M de decisiones que no había visto |
-| ¿Gana al mercado? | **No.** Con las reglas congeladas, en 7 días nuevos (10.752 mercados) la ventaja que había encontrado desapareció: −0,0 % por dólar, intervalo del 90 % [−10, +8]. [La historia](docs/CASE_STUDY.md), en inglés |
+| ¿Acierta el modelo? | Sí: una pérdida logarítmica un **6–7 % mejor** que la del modelo ingenuo, en 1,51 M de decisiones que no había visto |
+| ¿Gana al mercado? | **No.** Con las reglas congeladas, en 7 días nuevos (10.752 mercados) la ventaja que había encontrado desapareció: −0,0 % por dólar, intervalo del 90 % [−10, +8]. [La historia](docs/CASE_STUDY.es.md) |
 | ¿Usa dinero real? | No. Solo lee datos públicos y simula |
 
 > [!WARNING]
@@ -77,7 +77,7 @@ En Windows, `scripts\simulador.bat` crea el entorno, instala lo necesario y arra
 `paper` tiene que seguir abierto para que simule; el saldo ficticio vive en `runs/account.json`.
 
 - `python -m volstack paper --markets btc-15m,btc-5m,eth-15m`<br>Varios mercados con una sola cuenta ficticia (`--reset-balance` empieza de cero).
-- `python -m volstack fit`<br>Ajusta HAR y t de Student con las barras de 1 min de BTC en Bitstamp (se descargan de GitHub) → `models/model.json`.
+- `python -m volstack fit`<br>Ajusta HAR y t de Student con las barras de 1 min de BTC en Bitstamp (se descargan de GitHub) → `models/model.json`.
 - `python -m volstack backtest`<br>Backtest de calibración, mes a mes hacia delante → `reports/backtest_report.html`.
 - `python -m volstack replay --hf-root <carpeta>`<br>La estrategia contra libros de órdenes grabados, con `--latency`.
 - `python -m volstack price --S … --K … --tau …`<br>Pone precio a un contrato a mano (`--tau`, en segundos).
@@ -87,9 +87,9 @@ usa `replay` con los libros grabados ([polydata5/polymarket-updown-5m-ws](https:
 
 ## Arquitectura
 
-- **Variables** (`volstack/features.py`). Varianza de cada minuto (Garman–Klass) y varianza realizada en 1, 5, 15 min y más atrás.
-- **Volatilidad** (`volstack/har.py`). Una regresión HAR por horizonte (1–14 min) sobre el logaritmo de la varianza, con la corrección de Duan; por defecto mira 1, 5, 15, 60, 240 y 1440 min atrás, y la hora del día.
-- **Precio** (`volstack/pricing.py`, `model.py`). t de Student con la cola ν y la escala c ajustadas por horizonte; se liquida con la media de 60 s (TWAP) → `prob_up`.
+- **Variables** (`volstack/features.py`). Varianza de cada minuto (Garman–Klass) y varianza realizada en 1, 5, 15 min y más atrás.
+- **Volatilidad** (`volstack/har.py`). Una regresión HAR por horizonte (1–14 min) sobre el logaritmo de la varianza, con la corrección de Duan; por defecto mira 1, 5, 15, 60, 240 y 1440 min atrás, y la hora del día.
+- **Precio** (`volstack/pricing.py`, `model.py`). t de Student con la cola ν y la escala c ajustadas por horizonte; se liquida con la media de 60 s (TWAP) → `prob_up`.
 - **Comisiones y entrada** (`volstack/fees.py`, `strategy.py`). Comisión `rate·p·(1−p)` según el `feeSchedule` de cada mercado; reglas de valor y de cierre de par; Kelly fraccionado, con topes por operación y por mercado.
 - **Datos de mercado (solo lectura)** (`volstack/feeds.py`, `polymarket.py`). Chainlink (el precio con el que liquida Polymarket), barras de Binance, mercados de Polymarket, libros por websocket y resultado.
 - **Simulador** (`volstack/paper.py`, `account.py`, `dashboard.html`). Todos los mercados a 4 Hz, compras contra el libro, una cuenta ficticia y el panel por websocket.
@@ -125,7 +125,7 @@ Cuanto menor es la pérdida logarítmica, mejores son las probabilidades.
 
 | Modelo | Pérdida log. | Brier |
 |---|---:|---:|
-| ingenuo (volatilidad de 30 días, normal) | 0,4772 | 0,1545 |
+| ingenuo (volatilidad de 30 días, normal) | 0,4772 | 0,1545 |
 | volatilidad EWMA + normal | 0,4717<br>−1,15&nbsp;% | 0,1518 |
 | HAR ampliado + normal | 0,4627<br>−3,04&nbsp;% | 0,1507 |
 | HAR(1,5,15) + t de Student | 0,4489<br>−5,93&nbsp;% | 0,1496 |
@@ -135,7 +135,7 @@ Cuanto menor es la pérdida logarítmica, mejores son las probabilidades.
 
 | Modelo | Pérdida log. | Brier |
 |---|---:|---:|
-| ingenuo (volatilidad de 30 días, normal) | 0,4629 | 0,1487 |
+| ingenuo (volatilidad de 30 días, normal) | 0,4629 | 0,1487 |
 | volatilidad EWMA + normal | 0,4504<br>−2,70&nbsp;% | 0,1440 |
 | HAR ampliado + normal | 0,4444<br>−4,01&nbsp;% | 0,1432 |
 | HAR(1,5,15) + t de Student | 0,4312<br>−6,86&nbsp;% | 0,1426 |
@@ -143,13 +143,13 @@ Cuanto menor es la pérdida logarítmica, mejores son las probabilidades.
 
 El porcentaje debajo de cada pérdida la compara con la del modelo ingenuo.
 
-Último ajuste, por horizonte: índice de cola ν de 3,04 (1 min) a 4,24 (14 min); R² del HAR de 0,553 a 0,764.
+Último ajuste, por horizonte: índice de cola ν de 3,04 (1 min) a 4,24 (14 min); R² del HAR de 0,553 a 0,764.
 Las colas gordas ayudan más que mirar más atrás: con una distribución normal, el HAR ampliado se queda más o menos en la mitad de la mejora.
 
-El mejor modelo gana al ingenuo y al EWMA en **cada uno de los 20 meses**, a 15 y a 5 minutos: míralo [mes a mes](reports/backtest.md#month-by-month) (en inglés).
+El mejor modelo gana al ingenuo y al EWMA en **cada uno de los 20 meses**, a 15 y a 5 minutos: míralo [mes a mes](reports/backtest.md#month-by-month) (en inglés).
 
 Fuente: [`reports/backtest.md`](reports/backtest.md), de `python -m volstack backtest`. Gráficos: `scripts/readme_charts.py`.
-Datos: barras de 1 min de BTC/USD en Bitstamp, de [ff137/bitstamp-btcusd-minute-data](https://github.com/ff137/bitstamp-btcusd-minute-data).
+Datos: barras de 1 min de BTC/USD en Bitstamp, de [ff137/bitstamp-btcusd-minute-data](https://github.com/ff137/bitstamp-btcusd-minute-data).
 
 <picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/assets/backtest-tall-es-dark.svg">
@@ -160,8 +160,8 @@ Datos: barras de 1 min de BTC/USD en Bitstamp, de [ff137/bitstamp-btcusd-minute-
 
 ### Las reglas de entrada, en días que no habían visto
 
-Un [estudio de la ventaja](reports/edge_study.md) con dos semanas de noviembre eligió las reglas de entrada, y la mejor daba un +10,2 % por dólar.
-Aplicada sin tocar nada a 7 días posteriores (14–21 dic 2026), dio un −0,0 %, y las reglas que trae el simulador un +1,3 %, con un intervalo del 90 % de [−10, +12].
+Un [estudio de la ventaja](reports/edge_study.md) con dos semanas de noviembre eligió las reglas de entrada, y la mejor daba un +10,2 % por dólar.
+Aplicada sin tocar nada a 7 días posteriores (14–21 dic 2026), dio un −0,0 %, y las reglas que trae el simulador un +1,3 %, con un intervalo del 90 % de [−10, +12].
 En esos días el precio del mercado tuvo mejor pérdida logarítmica que el modelo: cuando los dos discrepaban mucho, casi siempre se equivocaba el modelo.
 
 <picture>
@@ -171,7 +171,7 @@ En esos días el precio del mercado tuvo mejor pérdida logarítmica que el mode
   <img src="docs/assets/holdout-wide-es-light.svg" width="100%" alt="Lo que da por dólar cada una de cinco reglas de entrada. En el estudio de noviembre, las reglas C, D y E dieron un 5,3, un 10,2 y un 7,1 %; en 7 días nuevos de diciembre dieron menos 0,9, menos 0,0 y 0,3 %, con intervalos del 90 % que incluyen el cero. La que trae el simulador dio un 1,3 %, entre menos 10 y 12. La regla A, sin corregir, perdió un 8,2 % en el estudio y un 9,6 % en los días nuevos.">
 </picture>
 
-[Una ventaja del +10 % que no existía](docs/CASE_STUDY.md) lo cuenta desde el principio, en inglés. El informe completo, con las comprobaciones de robustez y lo que queda reservado para una prueba final, está en [`reports/holdout.md`](reports/holdout.md).
+[Una ventaja del +10 % que no existía](docs/CASE_STUDY.es.md) lo cuenta desde el principio. El informe completo, con las comprobaciones de robustez y lo que queda reservado para una prueba final, está en [`reports/holdout.md`](reports/holdout.md).
 
 **Lo que el backtest no demuestra:** que se gane dinero en Polymarket. Estar bien calibrado no es tener ventaja sobre el libro. El simulador
 compra contra el libro que acaba de leer, sin latencia ni cola, así que es optimista; solo opera como taker; y
