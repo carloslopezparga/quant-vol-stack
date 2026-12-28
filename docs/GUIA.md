@@ -123,7 +123,7 @@ python -m volstack replay --hf-root ruta/al/dataset --days 2026-11-10 2026-11-11
 
 ## Resultados del backtest
 
-Ver `reports/backtest_report.html` y el README. Resumen: HAR + Student-t mejora un 6–7 % el
+Ver `reports/backtest.md` (se abre en GitHub), `reports/backtest_report.html` y el README. Resumen: HAR + Student-t mejora un 6–7 % el
 log loss frente a una volatilidad fija, y casi toda la mejora viene de las colas gordas.
 Eso dice que las probabilidades son buenas, no que se gane dinero en Polymarket.
 

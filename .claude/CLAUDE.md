@@ -61,6 +61,7 @@ Primera vez: comprueba si llega a `https://gamma-api.polymarket.com/markets?limi
 | `volstack/backtest.py`, `report.py` | backtest walk-forward de calibración + informe HTML |
 | `scripts/make_readme_assets.py` | regenera las imágenes del README |
 | `scripts/readme_charts.py` | gráficos de resultados del README (SVG claro/oscuro, ordenador/móvil) desde `docs/assets/readme_charts.json`; `--data` lo refresca de `reports/backtest.pkl` |
+| `scripts/backtest_page.py` | `reports/backtest.md`: el backtest en una página de GitHub, escrita entera con los números de ese JSON (no se edita a mano) |
 
 ## Afinar
 

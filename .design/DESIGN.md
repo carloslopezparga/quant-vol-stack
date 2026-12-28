@@ -60,6 +60,6 @@ como subconjuntos WOFF2 porque GitHub muestra el SVG como `<img>`, que no carga 
 
 - `volstack/dashboard_glass.html` (`/glass`): el panel anterior, se conserva tal cual.
 - `reports/backtest_report.html`: generado por `report.py`.
-- Imágenes de `docs/assets/`: los gráficos de resultados (`backtest-*.svg`, `holdout-*.svg`, de `scripts/readme_charts.py`)
+- Imágenes de `docs/assets/`: los gráficos de resultados (`backtest-*.svg`, `stability-*.svg`, `holdout-*.svg`, de `scripts/readme_charts.py`)
   van en claro y oscuro con los colores de GitHub, para leerse dentro del README. Los SVG de terminal y la captura del
   panel siguen con la paleta anterior (`scripts/make_terminal_assets.py`, y una captura nueva con `python -m volstack demo`).

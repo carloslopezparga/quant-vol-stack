@@ -124,8 +124,9 @@ The percentage under each log loss compares it with the naive model.
 Last fit, per horizon: tail index ν from 3.04 (1 min) to 4.24 (14 min); HAR R² from 0.553 to 0.764.
 Fat tails do more than extra HAR lags: with a normal distribution, the extended HAR gets about half of the gain.
 
-Source: [`reports/backtest_report.html`](reports/backtest_report.html) (`python -m volstack backtest`).
-Charts below: the same backtest, drawn by `scripts/readme_charts.py`.
+The best model beats both the naive one and EWMA in **each of the 20 months**, at 15 and at 5 minutes: see it [month by month](reports/backtest.md#month-by-month).
+
+Source: [`reports/backtest.md`](reports/backtest.md), from `python -m volstack backtest`. Charts: `scripts/readme_charts.py`.
 Data: Bitstamp BTC/USD 1-min bars via [ff137/bitstamp-btcusd-minute-data](https://github.com/ff137/bitstamp-btcusd-minute-data).
 
 <picture>

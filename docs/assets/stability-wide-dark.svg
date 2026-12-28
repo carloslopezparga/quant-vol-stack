@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 830 318" width="830" height="318" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif">
+<text x="4.0" y="18.0" font-size="15" fill="#f0f6fc" text-anchor="start" font-weight="600">Better in each of the 20 months</text>
+<text x="4.0" y="38.0" font-size="12.5" fill="#9198a1" text-anchor="start" font-weight="400">Log loss cut against the naive model, best model</text>
+<path d="M4.0 60.0L22.0 60.0" stroke="#22a5b5" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="30.0" y="64.0" font-size="13" fill="#f0f6fc" text-anchor="start" font-weight="400">15-minute markets</text>
+<path d="M164.0 60.0L182.0 60.0" stroke="#22a5b5" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="1 6"/>
+<text x="190.0" y="64.0" font-size="13" fill="#f0f6fc" text-anchor="start" font-weight="400">5-minute markets</text>
+<path d="M38.0 290.0L436.0 290.0" stroke="#656c76" stroke-width="1.0" stroke-linecap="butt"/>
+<text x="30.0" y="294.0" font-size="12" fill="#9198a1" text-anchor="end" font-weight="400">0</text>
+<path d="M38.0 224.0L436.0 224.0" stroke="#262c36" stroke-width="1.0" stroke-linecap="butt"/>
+<text x="30.0" y="228.0" font-size="12" fill="#9198a1" text-anchor="end" font-weight="400">4 %</text>
+<path d="M38.0 158.0L436.0 158.0" stroke="#262c36" stroke-width="1.0" stroke-linecap="butt"/>
+<text x="30.0" y="162.0" font-size="12" fill="#9198a1" text-anchor="end" font-weight="400">8 %</text>
+<path d="M38.0 92.0L436.0 92.0" stroke="#262c36" stroke-width="1.0" stroke-linecap="butt"/>
+<text x="30.0" y="96.0" font-size="12" fill="#9198a1" text-anchor="end" font-weight="400">12 %</text>
+<text x="38.0" y="308.0" font-size="12" fill="#9198a1" text-anchor="start" font-weight="400">Apr 2025</text>
+<text x="163.7" y="308.0" font-size="12" fill="#9198a1" text-anchor="middle" font-weight="400">Oct</text>
+<text x="289.4" y="308.0" font-size="12" fill="#9198a1" text-anchor="middle" font-weight="400">Apr 2026</text>
+<text x="415.1" y="308.0" font-size="12" fill="#9198a1" text-anchor="middle" font-weight="400">Oct</text>
+<path d="M38.0 184.4L58.9 173.2L79.9 175.5L100.8 170.7L121.8 172.0L142.7 190.0L163.7 186.4L184.6 210.8L205.6 177.5L226.5 140.3L247.5 157.7L268.4 229.9L289.4 193.0L310.3 199.7L331.3 116.4L352.2 185.2L373.2 126.8L394.1 192.8L415.1 155.5L436.0 149.3" stroke="#22a5b5" stroke-width="2.5" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="1 6"/>
+<path d="M38.0 212.8L58.9 194.5L79.9 179.0L100.8 198.1L121.8 183.1L142.7 206.7L163.7 146.8L184.6 183.4L205.6 190.8L226.5 162.5L247.5 139.8L268.4 242.3L289.4 240.5L310.3 202.6L331.3 170.9L352.2 209.0L373.2 142.0L394.1 227.8L415.1 208.8L436.0 140.7" stroke="#22a5b5" stroke-width="2.5" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="38.0" cy="212.8" r="3" fill="#22a5b5"/>
+<circle cx="58.9" cy="194.5" r="3" fill="#22a5b5"/>
+<circle cx="79.9" cy="179.0" r="3" fill="#22a5b5"/>
+<circle cx="100.8" cy="198.1" r="3" fill="#22a5b5"/>
+<circle cx="121.8" cy="183.1" r="3" fill="#22a5b5"/>
+<circle cx="142.7" cy="206.7" r="3" fill="#22a5b5"/>
+<circle cx="163.7" cy="146.8" r="3" fill="#22a5b5"/>
+<circle cx="184.6" cy="183.4" r="3" fill="#22a5b5"/>
+<circle cx="205.6" cy="190.8" r="3" fill="#22a5b5"/>
+<circle cx="226.5" cy="162.5" r="3" fill="#22a5b5"/>
+<circle cx="247.5" cy="139.8" r="3" fill="#22a5b5"/>
+<circle cx="268.4" cy="242.3" r="3" fill="#22a5b5"/>
+<circle cx="289.4" cy="240.5" r="3" fill="#22a5b5"/>
+<circle cx="310.3" cy="202.6" r="3" fill="#22a5b5"/>
+<circle cx="331.3" cy="170.9" r="3" fill="#22a5b5"/>
+<circle cx="352.2" cy="209.0" r="3" fill="#22a5b5"/>
+<circle cx="373.2" cy="142.0" r="3" fill="#22a5b5"/>
+<circle cx="394.1" cy="227.8" r="3" fill="#22a5b5"/>
+<circle cx="415.1" cy="208.8" r="3" fill="#22a5b5"/>
+<circle cx="436.0" cy="140.7" r="3" fill="#22a5b5"/>
+<text x="486.0" y="18.0" font-size="15" fill="#f0f6fc" text-anchor="start" font-weight="600">The more it saw, the fatter the tails</text>
+<text x="486.0" y="38.0" font-size="12.5" fill="#9198a1" text-anchor="start" font-weight="400">Tail index ν of each monthly fit, by minutes left</text>
+<text x="486.0" y="64.0" font-size="12.5" fill="#9198a1" text-anchor="start" font-weight="400">Lower means more shocks. A normal would be infinite.</text>
+<path d="M508.0 290.0L778.0 290.0" stroke="#656c76" stroke-width="1.0" stroke-linecap="butt"/>
+<text x="500.0" y="294.0" font-size="12" fill="#9198a1" text-anchor="end" font-weight="400">2</text>
+<path d="M508.0 240.5L778.0 240.5" stroke="#262c36" stroke-width="1.0" stroke-linecap="butt"/>
+<text x="500.0" y="244.5" font-size="12" fill="#9198a1" text-anchor="end" font-weight="400">3</text>
+<path d="M508.0 191.0L778.0 191.0" stroke="#262c36" stroke-width="1.0" stroke-linecap="butt"/>
+<text x="500.0" y="195.0" font-size="12" fill="#9198a1" text-anchor="end" font-weight="400">4</text>
+<path d="M508.0 141.5L778.0 141.5" stroke="#262c36" stroke-width="1.0" stroke-linecap="butt"/>
+<text x="500.0" y="145.5" font-size="12" fill="#9198a1" text-anchor="end" font-weight="400">5</text>
+<path d="M508.0 92.0L778.0 92.0" stroke="#262c36" stroke-width="1.0" stroke-linecap="butt"/>
+<text x="500.0" y="96.0" font-size="12" fill="#9198a1" text-anchor="end" font-weight="400">6</text>
+<text x="508.0" y="308.0" font-size="12" fill="#9198a1" text-anchor="start" font-weight="400">Apr 2025</text>
+<text x="593.3" y="308.0" font-size="12" fill="#9198a1" text-anchor="middle" font-weight="400">Oct</text>
+<text x="678.5" y="308.0" font-size="12" fill="#9198a1" text-anchor="middle" font-weight="400">Apr 2026</text>
+<text x="763.8" y="308.0" font-size="12" fill="#9198a1" text-anchor="middle" font-weight="400">Oct</text>
+<path d="M508.0 125.9L522.2 111.0L536.4 113.5L550.6 123.1L564.8 128.1L579.1 126.6L593.3 136.2L607.5 142.5L621.7 141.3L635.9 147.3L650.1 154.9L664.3 158.5L678.5 163.8L692.7 166.6L706.9 167.5L721.2 168.7L735.4 169.9L749.6 175.1L763.8 176.1L778.0 178.9" stroke="#e8622a" stroke-width="2.5" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="778.0" cy="178.9" r="4.5" fill="#e8622a" stroke="#0d1117" stroke-width="2"/>
+<text x="787.0" y="177.9" font-size="12.5" fill="#f0f6fc" text-anchor="start" font-weight="600">14 min</text>
+<path d="M508.0 115.2L522.2 110.4L536.4 118.4L550.6 133.6L564.8 146.2L579.1 148.3L593.3 156.7L607.5 159.8L621.7 159.7L635.9 165.6L650.1 173.1L664.3 175.1L678.5 178.5L692.7 181.4L706.9 182.2L721.2 183.6L735.4 185.1L749.6 188.9L763.8 188.6L778.0 190.6" stroke="#e8622a" stroke-width="2.5" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="778.0" cy="190.6" r="4.5" fill="#e8622a" stroke="#0d1117" stroke-width="2"/>
+<text x="787.0" y="206.6" font-size="12.5" fill="#f0f6fc" text-anchor="start" font-weight="600">5 min</text>
+<path d="M508.0 230.4L522.2 234.3L536.4 234.5L550.6 236.4L564.8 239.8L579.1 235.1L593.3 236.2L607.5 234.3L621.7 232.5L635.9 234.6L650.1 238.1L664.3 237.8L678.5 237.0L692.7 237.2L706.9 237.3L721.2 237.0L735.4 237.0L749.6 238.6L763.8 238.2L778.0 238.4" stroke="#e8622a" stroke-width="2.5" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="778.0" cy="238.4" r="4.5" fill="#e8622a" stroke="#0d1117" stroke-width="2"/>
+<text x="787.0" y="242.4" font-size="12.5" fill="#f0f6fc" text-anchor="start" font-weight="600">1 min</text>
+</svg>

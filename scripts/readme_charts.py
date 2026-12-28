@@ -1,4 +1,5 @@
-"""The charts of the README: SVG, one layout for a computer and one for a phone, in GitHub's two themes.
+"""The charts of the README and of reports/backtest.md: SVG, one layout for a computer and one for a phone, in
+GitHub's two themes.
 
     python scripts/readme_charts.py            # redraws docs/assets/*.svg from docs/assets/readme_charts.json
     python scripts/readme_charts.py --data     # first refreshes the backtest numbers from reports/backtest.pkl
@@ -33,14 +34,15 @@ CALIBRATION = [("tweet_HAR_t", "HAR(1,5,15) + Student-t", "b"), ("naive_gauss", 
 
 
 def refresh() -> None:
-    """Take the numbers of the two backtest charts out of reports/backtest.pkl."""
+    """Take the numbers of the backtest charts out of reports/backtest.pkl."""
     import pickle
 
     sys.path.insert(0, str(ROOT))
     from volstack import backtest as bt
 
     with open(ROOT / "reports" / "backtest.pkl", "rb") as f:
-        rows = pickle.load(f).rows
+        result = pickle.load(f)
+    rows = result.rows
     tau = bt.by_tau(rows).loc[15]
     data = json.loads(DATA.read_text(encoding="utf-8"))
     data["by_minute"] = {c: [[int(t), round(100 * (1 - v / n), 3)] for t, v, n in zip(tau.index, tau[c], tau["naive_gauss"], strict=True)]
@@ -50,6 +52,20 @@ def refresh() -> None:
     for c, *_ in CALIBRATION:
         r = bt.reliability(g, c, bins=20)
         data["calibration"][c] = [[round(p, 4), round(y, 4)] for p, y, n in zip(r.p_mean, r.y_mean, r.n, strict=True) if n > 200]
+    data["by_month"] = []
+    for (month, window), g in rows.groupby([rows.time.dt.strftime("%Y-%m"), "window"]):
+        ours, naive, ewma = (bt.logloss(g.y, g[c]) for c in ("ext_HAR_t", "naive_gauss", "ewma_gauss"))
+        data["by_month"].append({"month": month, "window": int(window), "decisions": len(g),
+                                 "vs_naive": round(100 * (1 - ours / naive), 2), "vs_ewma": round(100 * (1 - ours / ewma), 2)})
+    last = max(result.fits)
+    data["span"] = [f"{rows.time.min():%Y-%m-%d}", f"{rows.time.max():%Y-%m-%d}"]
+    data["summary"] = [{"window": int(r["window"][:-1]), "model": r["model"], "decisions": int(r["n"]), "logloss": round(r["logloss"], 4),
+                        "brier": round(r["brier"], 4), "vs_naive": round(r["logloss_vs_naive_%"], 2)} for _, r in bt.summary(rows).iterrows()]
+    fit = result.fits[last]["ext_HAR_t"]
+    data["last_fit"] = {"month": last[:7], "rows": [[int(t), round(fit["tcal"]["nu"][t], 2), round(fit["tcal"]["c"][t], 3), round(fit["har"]["r2"][t], 3)]
+                                                    for t in ("1", "3", "5", "10", "14")]}
+    data["tails"] = {tau: [[month[:7], round(fits["ext_HAR_t"]["tcal"]["nu"][tau], 3)] for month, fits in sorted(result.fits.items())]
+                     for tau in ("1", "5", "14")}
     DATA.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
 
 
@@ -67,9 +83,11 @@ class Svg:
         d = f' stroke-dasharray="{dash}"' if dash else ""
         self.p.append(f'<path d="M{x1:.1f} {y1:.1f}L{x2:.1f} {y2:.1f}" stroke="{self.t[stroke]}" stroke-width="{w}" stroke-linecap="{cap}"{d}/>')
 
-    def curve(self, pts, stroke, w=2.0):
+    def curve(self, pts, stroke, w=2.0, dash=""):
         d = "L".join(f"{x:.1f} {y:.1f}" for x, y in pts)
-        self.p.append(f'<path d="M{d}" stroke="{self.t[stroke]}" stroke-width="{w}" fill="none" stroke-linejoin="round" stroke-linecap="round"/>')
+        more = f' stroke-dasharray="{dash}"' if dash else ""
+        self.p.append(f'<path d="M{d}" stroke="{self.t[stroke]}" stroke-width="{w}" fill="none" stroke-linejoin="round" '
+                      f'stroke-linecap="round"{more}/>')
 
     def dot(self, x, y, fill, r=4.5, hollow=False, ring=True):
         if not ring:
@@ -133,6 +151,68 @@ def calibration(s: Svg, d: dict, x: float, y: float, w: float, h: float) -> None
             s.dot(*q, colour, 3, ring=False)
 
 
+MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
+
+
+def months_axis(s: Svg, months: list[str], fx, y: float) -> None:
+    """April with its year, October without: four labels that fit next to each other on a phone."""
+    for i, m in enumerate(months):
+        if m[5:] in ("04", "10"):
+            s.text(fx(i), y, MONTHS[int(m[5:]) - 1] + (f" {m[:4]}" if m[5:] == "04" else ""), 12, anchor="start" if i == 0 else "middle")
+
+
+def by_month(s: Svg, d: dict, x: float, y: float, w: float, h: float) -> None:
+    months = sorted({r["month"] for r in d})
+    s.text(x, y, f"Better in each of the {len(months)} months", 15, "text", weight=600)
+    s.text(x, y + 20, "Log loss cut against the naive model, best model", 12.5)
+    for i, (name, dash) in enumerate((("15-minute markets", ""), ("5-minute markets", "1 6"))):
+        kx = x + i * 160
+        s.curve([(kx, y + 42), (kx + 18, y + 42)], "a", 3, dash)
+        s.text(kx + 26, y + 46, name, 13, "text")
+    left, right, top, bottom = x + 34, x + w - 8, y + 74, y + h - 24
+    fx, fy = lambda i: left + i / (len(months) - 1) * (right - left), lambda v: bottom - v / 12 * (bottom - top)
+    for v in (0, 4, 8, 12):
+        s.line(left, fy(v), right, fy(v), "axis" if v == 0 else "grid")
+        s.text(left - 8, fy(v) + 4, f"{v} %" if v else "0", 12, anchor="end")
+    months_axis(s, months, fx, bottom + 18)
+    for window, dash in ((5, "1 6"), (15, "")):
+        pts = [(fx(months.index(r["month"])), fy(r["vs_naive"])) for r in d if r["window"] == window]
+        s.curve(pts, "a", 2.5, dash)
+        if not dash:
+            for q in pts:
+                s.dot(*q, "a", 3, ring=False)
+
+
+def tails(s: Svg, d: dict, x: float, y: float, w: float, h: float) -> None:
+    months = [m for m, _ in d["5"]]
+    s.text(x, y, "The more it saw, the fatter the tails", 15, "text", weight=600)
+    s.text(x, y + 20, "Tail index ν of each monthly fit, by minutes left", 12.5)
+    s.text(x, y + 46, "Lower means more shocks. A normal would be infinite.", 12.5)
+    left, right, top, bottom = x + 22, x + w - 48, y + 74, y + h - 24
+    fx, fy = lambda i: left + i / (len(months) - 1) * (right - left), lambda v: bottom - (v - 2) / 4 * (bottom - top)
+    for v in (2, 3, 4, 5, 6):
+        s.line(left, fy(v), right, fy(v), "axis" if v == 2 else "grid")
+        s.text(left - 8, fy(v) + 4, str(v), 12, anchor="end")
+    months_axis(s, months, fx, bottom + 18)
+    for tau, up in (("14", 5), ("5", -12), ("1", 0)):
+        pts = [(fx(i), fy(v)) for i, (_, v) in enumerate(d[tau])]
+        s.curve(pts, "b", 2.5)
+        s.dot(*pts[-1], "b")
+        s.text(right + 9, pts[-1][1] + 4 - up, f"{tau} min", 12.5, "text", weight=600)
+
+
+def stability(theme: dict, d: dict, phone: bool) -> str:
+    if phone:
+        s = Svg(340, 620, theme)
+        by_month(s, d["by_month"], 4, 18, 332, 290)
+        tails(s, d["tails"], 4, 348, 332, 264)
+    else:
+        s = Svg(830, 318, theme)
+        by_month(s, d["by_month"], 4, 18, 440, 296)
+        tails(s, d["tails"], 486, 18, 340, 296)
+    return s.out()
+
+
 def backtest(theme: dict, d: dict, phone: bool) -> str:
     if phone:
         s = Svg(340, 742, theme)
@@ -187,7 +267,7 @@ def main() -> None:
     d = json.loads(DATA.read_text(encoding="utf-8"))
     for theme, colours in THEMES.items():
         for size in ("wide", "tall"):
-            for name, draw in (("backtest", backtest), ("holdout", holdout)):
+            for name, draw in (("backtest", backtest), ("stability", stability), ("holdout", holdout)):
                 (OUT / f"{name}-{size}-{theme}.svg").write_text(draw(colours, d, size == "tall"), encoding="utf-8")
 
 
