@@ -53,32 +53,32 @@ Log loss and Brier: lower is better. The percentage compares each log loss with 
 The smallest gain is 2.89&nbsp;% (Mar 2026, 15-minute markets) against the naive model and 0.31&nbsp;% (Jun 2026, 15-minute markets) against EWMA.
 
 <details>
-<summary><b>All the months</b>: log loss cut, in %</summary>
+<summary><b>All the months</b>: log loss cut against each model, in %</summary>
 
 <br>
 
-| | 15&nbsp;min<br>naive | 15&nbsp;min<br>EWMA | 5&nbsp;min<br>naive | 5&nbsp;min<br>EWMA |
-|---|---:|---:|---:|---:|
-| Apr&nbsp;2025 | 4.68 | 4.93 | 6.40 | 6.90 |
-| May&nbsp;2025 | 5.79 | 4.98 | 7.08 | 5.92 |
-| Jun&nbsp;2025 | 6.73 | 4.82 | 6.94 | 5.11 |
-| Jul&nbsp;2025 | 5.57 | 7.47 | 7.23 | 6.19 |
-| Aug&nbsp;2025 | 6.48 | 6.70 | 7.15 | 5.90 |
-| Sep&nbsp;2025 | 5.05 | 6.50 | 6.06 | 6.62 |
-| Oct&nbsp;2025 | 8.68 | 2.80 | 6.28 | 2.99 |
-| Nov&nbsp;2025 | 6.46 | 4.41 | 4.80 | 1.84 |
-| Dec&nbsp;2025 | 6.01 | 3.10 | 6.82 | 5.29 |
-| Jan&nbsp;2026 | 7.73 | 7.31 | 9.07 | 6.07 |
-| Feb&nbsp;2026 | 9.10 | 3.72 | 8.02 | 1.35 |
-| Mar&nbsp;2026 | 2.89 | 2.31 | 3.64 | 3.13 |
-| Apr&nbsp;2026 | 3.00 | 3.51 | 5.88 | 4.09 |
-| May&nbsp;2026 | 5.30 | 5.34 | 5.47 | 3.68 |
-| Jun&nbsp;2026 | 7.22 | 0.31 | 10.52 | 0.72 |
-| Jul&nbsp;2026 | 4.91 | 4.56 | 6.35 | 4.11 |
-| Aug&nbsp;2026 | 8.97 | 7.51 | 9.89 | 5.02 |
-| Sep&nbsp;2026 | 3.77 | 6.52 | 5.89 | 5.64 |
-| Oct&nbsp;2026 | 4.92 | 8.77 | 8.15 | 4.86 |
-| Nov&nbsp;2026 | 9.05 | 3.42 | 8.53 | 1.79 |
+| | 15 min<br>naive&nbsp;·&nbsp;EWMA | 5 min<br>naive&nbsp;·&nbsp;EWMA |
+|---|---:|---:|
+| Apr&nbsp;2025 | 4.68&nbsp;·&nbsp;4.93 | 6.40&nbsp;·&nbsp;6.90 |
+| May&nbsp;2025 | 5.79&nbsp;·&nbsp;4.98 | 7.08&nbsp;·&nbsp;5.92 |
+| Jun&nbsp;2025 | 6.73&nbsp;·&nbsp;4.82 | 6.94&nbsp;·&nbsp;5.11 |
+| Jul&nbsp;2025 | 5.57&nbsp;·&nbsp;7.47 | 7.23&nbsp;·&nbsp;6.19 |
+| Aug&nbsp;2025 | 6.48&nbsp;·&nbsp;6.70 | 7.15&nbsp;·&nbsp;5.90 |
+| Sep&nbsp;2025 | 5.05&nbsp;·&nbsp;6.50 | 6.06&nbsp;·&nbsp;6.62 |
+| Oct&nbsp;2025 | 8.68&nbsp;·&nbsp;2.80 | 6.28&nbsp;·&nbsp;2.99 |
+| Nov&nbsp;2025 | 6.46&nbsp;·&nbsp;4.41 | 4.80&nbsp;·&nbsp;1.84 |
+| Dec&nbsp;2025 | 6.01&nbsp;·&nbsp;3.10 | 6.82&nbsp;·&nbsp;5.29 |
+| Jan&nbsp;2026 | 7.73&nbsp;·&nbsp;7.31 | 9.07&nbsp;·&nbsp;6.07 |
+| Feb&nbsp;2026 | 9.10&nbsp;·&nbsp;3.72 | 8.02&nbsp;·&nbsp;1.35 |
+| Mar&nbsp;2026 | 2.89&nbsp;·&nbsp;2.31 | 3.64&nbsp;·&nbsp;3.13 |
+| Apr&nbsp;2026 | 3.00&nbsp;·&nbsp;3.51 | 5.88&nbsp;·&nbsp;4.09 |
+| May&nbsp;2026 | 5.30&nbsp;·&nbsp;5.34 | 5.47&nbsp;·&nbsp;3.68 |
+| Jun&nbsp;2026 | 7.22&nbsp;·&nbsp;0.31 | 10.52&nbsp;·&nbsp;0.72 |
+| Jul&nbsp;2026 | 4.91&nbsp;·&nbsp;4.56 | 6.35&nbsp;·&nbsp;4.11 |
+| Aug&nbsp;2026 | 8.97&nbsp;·&nbsp;7.51 | 9.89&nbsp;·&nbsp;5.02 |
+| Sep&nbsp;2026 | 3.77&nbsp;·&nbsp;6.52 | 5.89&nbsp;·&nbsp;5.64 |
+| Oct&nbsp;2026 | 4.92&nbsp;·&nbsp;8.77 | 8.15&nbsp;·&nbsp;4.86 |
+| Nov&nbsp;2026 | 9.05&nbsp;·&nbsp;3.42 | 8.53&nbsp;·&nbsp;1.79 |
 
 Nov 2026 ends on day 27.
 
@@ -107,10 +107,8 @@ Extended HAR + Student-t, fitted for Nov 2026.
 
 ## Do it again
 
-```
-python -m volstack backtest            # downloads the data and writes the HTML report; a quarter of an hour
-python scripts/readme_charts.py --data # takes the numbers out and redraws the charts
-python scripts/backtest_page.py        # writes this page
-```
+1. `python -m volstack backtest`<br>Downloads the data and writes the HTML report. About a quarter of an hour.
+2. `python scripts/readme_charts.py --data`<br>Takes the numbers out and redraws the charts.
+3. `python scripts/backtest_page.py`<br>Writes this page.
 
 To see the formula at work, [price a market yourself](https://motionforge-gamma.vercel.app/workshop/quant-vol-stack#precio) in the browser.

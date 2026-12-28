@@ -49,10 +49,11 @@ def scores(d: dict, window: int) -> str:
 
 
 def by_month(d: dict) -> str:
-    out = ["| | 15&nbsp;min<br>naive | 15&nbsp;min<br>EWMA | 5&nbsp;min<br>naive | 5&nbsp;min<br>EWMA |", "|---|---:|---:|---:|---:|"]
+    """Two figures per cell, so that the table fits on a phone."""
+    out = ["| | 15 min<br>naive&nbsp;·&nbsp;EWMA | 5 min<br>naive&nbsp;·&nbsp;EWMA |", "|---|---:|---:|"]
     table = {(r["month"], r["window"]): r for r in d["by_month"]}
     for m in sorted({r["month"] for r in d["by_month"]}):
-        cells = [f"{table[m, w][k]:.2f}" for w in (15, 5) for k in ("vs_naive", "vs_ewma")]
+        cells = ["&nbsp;·&nbsp;".join(f"{table[m, w][k]:.2f}" for k in ("vs_naive", "vs_ewma")) for w in (15, 5)]
         out.append(f"| {month(m).replace(' ', '&nbsp;')} | " + " | ".join(cells) + " |")
     return "\n".join(out)
 
@@ -97,7 +98,7 @@ Log loss and Brier: lower is better. The percentage compares each log loss with 
 The smallest gain is {smallest(d, 'vs_naive')} against the naive model and {smallest(d, 'vs_ewma')} against EWMA.
 
 <details>
-<summary><b>All the months</b>: log loss cut, in %</summary>
+<summary><b>All the months</b>: log loss cut against each model, in %</summary>
 
 <br>
 
@@ -126,11 +127,9 @@ Extended HAR + Student-t, fitted for {month(d['last_fit']['month'])}.
 
 ## Do it again
 
-```
-python -m volstack backtest            # downloads the data and writes the HTML report; a quarter of an hour
-python scripts/readme_charts.py --data # takes the numbers out and redraws the charts
-python scripts/backtest_page.py        # writes this page
-```
+1. `python -m volstack backtest`<br>Downloads the data and writes the HTML report. About a quarter of an hour.
+2. `python scripts/readme_charts.py --data`<br>Takes the numbers out and redraws the charts.
+3. `python scripts/backtest_page.py`<br>Writes this page.
 
 To see the formula at work, [price a market yourself](https://motionforge-gamma.vercel.app/workshop/quant-vol-stack#precio) in the browser.
 """
