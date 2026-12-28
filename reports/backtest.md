@@ -53,11 +53,13 @@ Log loss and Brier: lower is better. The percentage compares each log loss with 
 The smallest gain is 2.89&nbsp;% (Mar 2026, 15-minute markets) against the naive model and 0.31&nbsp;% (Jun 2026, 15-minute markets) against EWMA.
 
 <details>
-<summary><b>All the months</b>: log loss cut against each model, in %</summary>
+<summary><b>All the months</b></summary>
 
 <br>
 
-| | 15 min<br>naive&nbsp;·&nbsp;EWMA | 5 min<br>naive&nbsp;·&nbsp;EWMA |
+Log loss cut, in %. First against the naive model, then against EWMA.
+
+| | 15 minutes | 5 minutes |
 |---|---:|---:|
 | Apr&nbsp;2025 | 4.68&nbsp;·&nbsp;4.93 | 6.40&nbsp;·&nbsp;6.90 |
 | May&nbsp;2025 | 5.79&nbsp;·&nbsp;4.98 | 7.08&nbsp;·&nbsp;5.92 |

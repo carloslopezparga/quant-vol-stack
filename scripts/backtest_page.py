@@ -50,7 +50,7 @@ def scores(d: dict, window: int) -> str:
 
 def by_month(d: dict) -> str:
     """Two figures per cell, so that the table fits on a phone."""
-    out = ["| | 15 min<br>naive&nbsp;·&nbsp;EWMA | 5 min<br>naive&nbsp;·&nbsp;EWMA |", "|---|---:|---:|"]
+    out = ["| | 15 minutes | 5 minutes |", "|---|---:|---:|"]
     table = {(r["month"], r["window"]): r for r in d["by_month"]}
     for m in sorted({r["month"] for r in d["by_month"]}):
         cells = ["&nbsp;·&nbsp;".join(f"{table[m, w][k]:.2f}" for k in ("vs_naive", "vs_ewma")) for w in (15, 5)]
@@ -98,9 +98,11 @@ Log loss and Brier: lower is better. The percentage compares each log loss with 
 The smallest gain is {smallest(d, 'vs_naive')} against the naive model and {smallest(d, 'vs_ewma')} against EWMA.
 
 <details>
-<summary><b>All the months</b>: log loss cut against each model, in %</summary>
+<summary><b>All the months</b></summary>
 
 <br>
+
+Log loss cut, in %. First against the naive model, then against EWMA.
 
 {by_month(d)}
 
