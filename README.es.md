@@ -19,9 +19,9 @@
 
 | Pregunta | Respuesta, por ahora |
 |---|---|
-| ¿Son buenas las probabilidades? | Sí: una pérdida logarítmica un **6–7 % mejor** que la del modelo ingenuo, en 1,51 M de decisiones que no había visto |
-| ¿Ganan al precio del mercado? | **No.** Con las reglas congeladas, en 7 días nuevos (10.752 mercados) la ventaja que había encontrado desapareció: −0,0 % por dólar, intervalo del 90 % [−10, +8]. [La historia](docs/CASE_STUDY.md), en inglés |
-| ¿Opera con dinero real? | No. Solo lee datos públicos y simula |
+| ¿Acierta el modelo? | Sí: una pérdida logarítmica un **6–7 % mejor** que la del modelo ingenuo, en 1,51 M de decisiones que no había visto |
+| ¿Gana al mercado? | **No.** Con las reglas congeladas, en 7 días nuevos (10.752 mercados) la ventaja que había encontrado desapareció: −0,0 % por dólar, intervalo del 90 % [−10, +8]. [La historia](docs/CASE_STUDY.md), en inglés |
+| ¿Usa dinero real? | No. Solo lee datos públicos y simula |
 
 > [!WARNING]
 > **Solo simula.** Es una cuenta de dinero ficticio: el código lee datos públicos del mercado y
