@@ -50,10 +50,10 @@ def scores(d: dict, window: int) -> str:
 
 def by_month(d: dict) -> str:
     """Two figures per cell, so that the table fits on a phone."""
-    out = ["| | 15 minutes | 5 minutes |", "|---|---:|---:|"]
+    out = ["| Month | 15 min | 5 min |", "|---|---:|---:|"]
     table = {(r["month"], r["window"]): r for r in d["by_month"]}
     for m in sorted({r["month"] for r in d["by_month"]}):
-        cells = ["&nbsp;·&nbsp;".join(f"{table[m, w][k]:.1f}" for k in ("vs_naive", "vs_ewma")) for w in (15, 5)]
+        cells = [" · ".join(f"{table[m, w][k]:.1f}" for k in ("vs_naive", "vs_ewma")) for w in (15, 5)]
         out.append(f"| {month(m).replace(' ', '&nbsp;')} | " + " | ".join(cells) + " |")
     return "\n".join(out)
 
@@ -114,12 +114,13 @@ Log loss cut, in %. First against the naive model, then against EWMA.
 
 Extended HAR + Student-t, fitted for {month(d['last_fit']['month'])}.
 
-| Minutes left | ν (tails) | c (scale) | R² of the HAR |
+| Minutes left | ν | c | R² |
 |---:|---:|---:|---:|
 {fit}
 
 - **ν:** how fat the tails are. Lower means more shocks; a normal would be infinite.
 - **c:** the correction for one-minute ranges, which measure less variance than there is until settlement.
+- **R²:** how much of the ups and downs of volatility the HAR sees coming. 1 would be all of them.
 
 ## What it does not say
 
