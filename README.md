@@ -33,6 +33,23 @@ A HAR model on 1-minute realized variance forecasts how far a crypto price can m
 A Student-t turns that forecast into P(Up), which is compared with Polymarket's live order book after the taker fee.
 A paper-trading simulator acts on that comparison with fake money and shows it on a live dashboard; a backtest and an order-book replay evaluate it.
 
+## See it
+
+**[Open the dashboard in your browser](https://motionforge-gamma.vercel.app/demo/quant/panel.html)**: the real one, with nothing to install, playing three minutes of made-up data.
+
+<p>
+<a href="https://motionforge-gamma.vercel.app/demo/quant/panel.html">
+<picture>
+  <source media="(prefers-reduced-motion: reduce) and (max-width: 600px)" srcset="docs/assets/dashboard-tall.webp">
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/dashboard-wide.webp">
+  <source type="image/avif" media="(max-width: 600px)" srcset="docs/assets/dashboard-tall.avif">
+  <source type="image/avif" srcset="docs/assets/dashboard-wide.avif">
+  <source media="(max-width: 600px)" srcset="docs/assets/dashboard-tall.webp">
+  <img src="docs/assets/dashboard-wide.webp" width="100%" alt="The core of the dashboard, in Spanish: on the left, what goes into the model; in the middle, a torus of threads with a dot per market; on the right, the formula with the values of now, and what it decides.">
+</picture>
+</a>
+</p>
+
 ## Run it
 
 Python 3.11+.
@@ -61,11 +78,6 @@ On Windows, `scripts\simulador.bat` creates the environment, installs the requir
 
 `paper` needs Polymarket's public endpoints. Polymarket is not available everywhere; where it is not,
 use `replay` with the recorded books ([polydata5/polymarket-updown-5m-ws](https://huggingface.co/datasets/polydata5/polymarket-updown-5m-ws), CC-BY-4.0).
-
-<p align="center">
-  <img src="docs/assets/dashboard.webp" alt="Simulator dashboard: fake-money account, model versus order book, ask curve, phase portrait, model inputs, ranked entries, simulated fills and edge tests" width="100%">
-  <br><sub>Dashboard with synthetic demo data (<code>python -m volstack demo</code>), not results.</sub>
-</p>
 
 ## Architecture
 
