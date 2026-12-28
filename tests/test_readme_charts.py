@@ -26,11 +26,10 @@ def test_holdout_chart_matches_the_report():
 
 
 def test_the_svg_files_are_the_ones_the_data_gives():
-    for theme, colours in rc.THEMES.items():
-        for size in ("wide", "tall"):
-            for name, draw in (("backtest", rc.backtest), ("stability", rc.stability), ("holdout", rc.holdout)):
-                saved = (rc.OUT / f"{name}-{size}-{theme}.svg").read_text(encoding="utf-8")
-                assert saved == draw(colours, DATA, size == "tall"), f"{name}-{size}-{theme}.svg: run scripts/readme_charts.py"
+    drawn = dict(rc.charts(DATA))
+    assert len(drawn) == 20
+    for name, svg in drawn.items():
+        assert (rc.OUT / name).read_text(encoding="utf-8") == svg, f"{name}: run scripts/readme_charts.py"
 
 
 def test_the_backtest_page_is_the_one_the_data_gives():
