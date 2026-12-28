@@ -62,10 +62,18 @@ def pack(messages: list[dict]) -> bytes:
     return gzip.compress(json.dumps(messages, separators=(",", ":")).encode(), 9, mtime=0)
 
 
+# What the page has that the panel does not: where the recording is, and that search engines leave it alone,
+# because out of the page the numbers no longer say that they are made up.
+EXTRA = [('<html lang="es">', '<html lang="es" data-replay="frames.json.gz">'),
+         ('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="robots" content="noindex">')]
+
+
 def page() -> str:
     html = DASHBOARD_HTML.read_text(encoding="utf-8")
-    assert html.count('<html lang="es">') == 1
-    return html.replace('<html lang="es">', '<html lang="es" data-replay="frames.json.gz">')
+    for have, want in EXTRA:
+        assert html.count(have) == 1, have
+        html = html.replace(have, want)
+    return html
 
 
 def main() -> None:

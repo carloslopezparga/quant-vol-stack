@@ -44,4 +44,7 @@ def test_the_page_is_the_panel_with_a_recording_to_play():
     html = rd.page()
     assert 'data-replay="frames.json.gz"' in html
     assert "document.documentElement.dataset.replay" in html
-    assert html.replace(' data-replay="frames.json.gz"', "") == rd.DASHBOARD_HTML.read_text(encoding="utf-8")
+    assert 'name="robots" content="noindex"' in html
+    for have, want in rd.EXTRA:
+        html = html.replace(want, have)
+    assert html == rd.DASHBOARD_HTML.read_text(encoding="utf-8")
