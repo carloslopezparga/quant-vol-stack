@@ -35,17 +35,18 @@ A paper-trading simulator acts on that comparison with fake money and shows it o
 
 ## See it
 
-**[Open the dashboard in your browser](https://motionforge-gamma.vercel.app/demo/quant/panel.html)**: the real one, with nothing to install, playing three minutes of made-up data.
+**[Open the dashboard in your browser](https://motionforge-gamma.vercel.app/demo/quant/panel.html?lang=en)**: the real one, with nothing to install, playing three minutes of made-up data.
+That copy is still in Spanish; the one you run speaks both languages.
 
 <p>
-<a href="https://motionforge-gamma.vercel.app/demo/quant/panel.html">
+<a href="https://motionforge-gamma.vercel.app/demo/quant/panel.html?lang=en">
 <picture>
   <source media="(prefers-reduced-motion: reduce) and (max-width: 600px)" srcset="docs/assets/dashboard-tall.webp">
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/dashboard-wide.webp">
   <source type="image/avif" media="(max-width: 600px)" srcset="docs/assets/dashboard-tall.avif">
   <source type="image/avif" srcset="docs/assets/dashboard-wide.avif">
   <source media="(max-width: 600px)" srcset="docs/assets/dashboard-tall.webp">
-  <img src="docs/assets/dashboard-wide.webp" width="100%" alt="The core of the dashboard, in Spanish: on the left, what goes into the model; in the middle, a torus of threads with a dot per market; on the right, the formula with the values of now, and what it decides.">
+  <img src="docs/assets/dashboard-wide.webp" width="100%" alt="The core of the dashboard: on the left, what goes into the model; in the middle, a torus of threads with a dot per market; on the right, the formula with the values of now, and what it decides.">
 </picture>
 </a>
 </p>
