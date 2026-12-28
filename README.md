@@ -15,7 +15,7 @@
 
 <sub>The picture is the model: one sheet per horizon, from 3 to 14 minutes before the close, with the tails and scales of <a href="models/model.json"><code>models/model.json</code></a>. The price to beat splits each sheet into Up (cyan) and Down (orange).</sub>
 
-[Open it in 3D](https://motionforge-gamma.vercel.app/workshop/quant-vol-stack): turn it, stop it and look into [the present](https://motionforge-gamma.vercel.app/workshop/quant-vol-stack#1), [one sheet per minute](https://motionforge-gamma.vercel.app/workshop/quant-vol-stack#2), [the fat tails](https://motionforge-gamma.vercel.app/workshop/quant-vol-stack#3), [the price to beat](https://motionforge-gamma.vercel.app/workshop/quant-vol-stack#4) and [whether it makes money](https://motionforge-gamma.vercel.app/workshop/quant-vol-stack#5).
+[Open it in 3D](https://motionforge-gamma.vercel.app/workshop/quant-vol-stack): turn it, stop it and look into [the present](https://motionforge-gamma.vercel.app/workshop/quant-vol-stack#1), [one sheet per minute](https://motionforge-gamma.vercel.app/workshop/quant-vol-stack#2), [the fat tails](https://motionforge-gamma.vercel.app/workshop/quant-vol-stack#3), [the price to beat](https://motionforge-gamma.vercel.app/workshop/quant-vol-stack#4) and [whether it makes money](https://motionforge-gamma.vercel.app/workshop/quant-vol-stack#5). Or [price one yourself](https://motionforge-gamma.vercel.app/workshop/quant-vol-stack#precio), with the tails of the model.
 
 | Question | Answer so far |
 |---|---|
