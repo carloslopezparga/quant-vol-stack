@@ -3,10 +3,9 @@
 Proyecto de Carlos: simulador (paper trading) de los mercados «Bitcoin Up or Down» de 5/15 min
 de Polymarket, con modelo HAR + Student-t. Habla con él en español, informal y directo.
 
-## Cómo trabajar con Carlos
+## Cómo trabajar
 
-- Prefiere que **tú** hagas todo lo técnico (instalar, ejecutar, depurar). No le pases comandos
-  para que los teclee ni le pidas usar PowerShell; ejecútalos tú.
+- Instalar, ejecutar y depurar te toca a **ti**: enseña el resultado, no los comandos.
 - Respuestas densas, sin relleno.
 
 ## Reglas del proyecto (no negociables)
