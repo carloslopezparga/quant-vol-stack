@@ -6,7 +6,7 @@ El modelo da buenas probabilidades. Una regla montada sobre él sacó un **+10,2
 
 Esta es la versión corta de dos informes: el [estudio](../reports/edge_study.md) y la [comprobación](../reports/holdout.md).
 
-| Cuándo (2026) | Qué | Qué dio |
+| En 2026 | Qué | Qué dio |
 |---|---|---|
 | 13–27 nov | **Estudio.** 21.428 mercados, para elegir las reglas | la mejor: +10,2 % |
 | 14–21 dic | **Comprobación.** 10.752 mercados nuevos, con las reglas congeladas | **−0,0 %**, intervalo del 90 % [−10, +8] |
