@@ -63,6 +63,7 @@ Primera vez: comprueba si llega a `https://gamma-api.polymarket.com/markets?limi
 | `scripts/make_readme_assets.py` | regenera las imágenes del README |
 | `scripts/readme_charts.py` | gráficos de resultados del README (SVG claro/oscuro, ordenador/móvil) desde `docs/assets/readme_charts.json`; `--data` lo refresca de `reports/backtest.pkl` |
 | `scripts/backtest_page.py` | `reports/backtest.md`: el backtest en una página de GitHub, escrita entera con los números de ese JSON (no se edita a mano) |
+| `scripts/web_backtest.py` | el backtest en 360 sumas (`docs/assets/backtest_cells.json`) para la página que lo suma en el navegador; una prueba comprueba que dan las cifras del README |
 
 ## Afinar
 
