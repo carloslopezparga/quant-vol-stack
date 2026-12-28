@@ -20,7 +20,7 @@
 | Question | Answer so far |
 |---|---|
 | Are the probabilities good? | Yes: log loss **6–7 % better** than the naive model over 1.51 M out-of-sample decisions |
-| Do they beat the market price? | **No.** With the rules frozen, on 7 new days (10,752 markets) the edge found earlier vanished: −0.0 % per dollar, 90 % interval [−10, +8] |
+| Do they beat the market price? | **No.** With the rules frozen, on 7 new days (10,752 markets) the edge found earlier vanished: −0.0 % per dollar, 90 % interval [−10, +8]. [The story](docs/CASE_STUDY.md) |
 | Does it trade real money? | No. It only reads public data and simulates |
 
 > [!WARNING]
@@ -161,7 +161,7 @@ On those days the market price had a better log loss than the model, so a large 
   <img src="docs/assets/holdout-wide-light.svg" width="100%" alt="Return per dollar of five entry rules. In the November study, rules C, D and E gave 5.3, 10.2 and 7.1%; in 7 new days of December they gave minus 0.9, minus 0.0 and 0.3%, with 90% intervals that include zero. The simulator defaults gave 1.3%, between minus 10 and 12. The uncorrected rule A lost 8.2% in the study and 9.6% in the new days.">
 </picture>
 
-The full report, with the robustness checks and what stays reserved for a final test, is in [`reports/holdout.md`](reports/holdout.md) (Spanish).
+[An edge of +10 % that was not there](docs/CASE_STUDY.md) tells it from the beginning. The full report, with the robustness checks and what stays reserved for a final test, is [`reports/holdout.md`](reports/holdout.md) (Spanish).
 
 **What the backtest does not show:** profit on Polymarket. Calibration is not edge against the book. The simulator
 fills at the book it just read, with no latency or queue, so it is optimistic; it trades as a taker only; and
