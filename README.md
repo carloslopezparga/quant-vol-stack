@@ -52,17 +52,22 @@ A paper-trading simulator acts on that comparison with fake money and shows it o
 
 ## Run it
 
-Python 3.11+.
+Python 3.11+. On Windows, the second line is `.venv\Scripts\activate`.
 
 ```bash
-python -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
+python -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
 pytest -q
 ```
 
 ```bash
-python -m volstack demo --speed 10 --open   # made-up data, no network
-python -m volstack paper --open             # real market data, fake money
+# made-up data, no network
+python -m volstack demo \
+  --speed 10 --open
+
+# real market data, fake money
+python -m volstack paper --open
 ```
 
 The dashboard opens at `http://127.0.0.1:8766` (demo) or `:8765` (paper).
