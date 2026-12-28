@@ -50,7 +50,7 @@ Log loss and Brier: lower is better. The percentage compares each log loss with 
   <img src="../docs/assets/stability-wide-light.svg" width="100%" alt="Two charts. The log loss cut against the naive model in each of the 20 months, always above zero, for 15 and 5-minute markets. The tail index of each monthly fit: near 3 at one minute, and falling from above 5 to about 4 at five and fourteen minutes.">
 </picture>
 
-The smallest gain is 2.89&nbsp;% (Mar 2026, 15-minute markets) against the naive model and 0.31&nbsp;% (Jun 2026, 15-minute markets) against EWMA.
+The smallest gain is 2.9&nbsp;% (Mar 2026, 15-minute markets) against the naive model and 0.3&nbsp;% (Jun 2026, 15-minute markets) against EWMA.
 
 <details>
 <summary><b>All the months</b></summary>
@@ -61,26 +61,26 @@ Log loss cut, in %. First against the naive model, then against EWMA.
 
 | | 15 minutes | 5 minutes |
 |---|---:|---:|
-| Apr&nbsp;2025 | 4.68&nbsp;·&nbsp;4.93 | 6.40&nbsp;·&nbsp;6.90 |
-| May&nbsp;2025 | 5.79&nbsp;·&nbsp;4.98 | 7.08&nbsp;·&nbsp;5.92 |
-| Jun&nbsp;2025 | 6.73&nbsp;·&nbsp;4.82 | 6.94&nbsp;·&nbsp;5.11 |
-| Jul&nbsp;2025 | 5.57&nbsp;·&nbsp;7.47 | 7.23&nbsp;·&nbsp;6.19 |
-| Aug&nbsp;2025 | 6.48&nbsp;·&nbsp;6.70 | 7.15&nbsp;·&nbsp;5.90 |
-| Sep&nbsp;2025 | 5.05&nbsp;·&nbsp;6.50 | 6.06&nbsp;·&nbsp;6.62 |
-| Oct&nbsp;2025 | 8.68&nbsp;·&nbsp;2.80 | 6.28&nbsp;·&nbsp;2.99 |
-| Nov&nbsp;2025 | 6.46&nbsp;·&nbsp;4.41 | 4.80&nbsp;·&nbsp;1.84 |
-| Dec&nbsp;2025 | 6.01&nbsp;·&nbsp;3.10 | 6.82&nbsp;·&nbsp;5.29 |
-| Jan&nbsp;2026 | 7.73&nbsp;·&nbsp;7.31 | 9.07&nbsp;·&nbsp;6.07 |
-| Feb&nbsp;2026 | 9.10&nbsp;·&nbsp;3.72 | 8.02&nbsp;·&nbsp;1.35 |
-| Mar&nbsp;2026 | 2.89&nbsp;·&nbsp;2.31 | 3.64&nbsp;·&nbsp;3.13 |
-| Apr&nbsp;2026 | 3.00&nbsp;·&nbsp;3.51 | 5.88&nbsp;·&nbsp;4.09 |
-| May&nbsp;2026 | 5.30&nbsp;·&nbsp;5.34 | 5.47&nbsp;·&nbsp;3.68 |
-| Jun&nbsp;2026 | 7.22&nbsp;·&nbsp;0.31 | 10.52&nbsp;·&nbsp;0.72 |
-| Jul&nbsp;2026 | 4.91&nbsp;·&nbsp;4.56 | 6.35&nbsp;·&nbsp;4.11 |
-| Aug&nbsp;2026 | 8.97&nbsp;·&nbsp;7.51 | 9.89&nbsp;·&nbsp;5.02 |
-| Sep&nbsp;2026 | 3.77&nbsp;·&nbsp;6.52 | 5.89&nbsp;·&nbsp;5.64 |
-| Oct&nbsp;2026 | 4.92&nbsp;·&nbsp;8.77 | 8.15&nbsp;·&nbsp;4.86 |
-| Nov&nbsp;2026 | 9.05&nbsp;·&nbsp;3.42 | 8.53&nbsp;·&nbsp;1.79 |
+| Apr&nbsp;2025 | 4.7&nbsp;·&nbsp;4.9 | 6.4&nbsp;·&nbsp;6.9 |
+| May&nbsp;2025 | 5.8&nbsp;·&nbsp;5.0 | 7.1&nbsp;·&nbsp;5.9 |
+| Jun&nbsp;2025 | 6.7&nbsp;·&nbsp;4.8 | 6.9&nbsp;·&nbsp;5.1 |
+| Jul&nbsp;2025 | 5.6&nbsp;·&nbsp;7.5 | 7.2&nbsp;·&nbsp;6.2 |
+| Aug&nbsp;2025 | 6.5&nbsp;·&nbsp;6.7 | 7.2&nbsp;·&nbsp;5.9 |
+| Sep&nbsp;2025 | 5.0&nbsp;·&nbsp;6.5 | 6.1&nbsp;·&nbsp;6.6 |
+| Oct&nbsp;2025 | 8.7&nbsp;·&nbsp;2.8 | 6.3&nbsp;·&nbsp;3.0 |
+| Nov&nbsp;2025 | 6.5&nbsp;·&nbsp;4.4 | 4.8&nbsp;·&nbsp;1.8 |
+| Dec&nbsp;2025 | 6.0&nbsp;·&nbsp;3.1 | 6.8&nbsp;·&nbsp;5.3 |
+| Jan&nbsp;2026 | 7.7&nbsp;·&nbsp;7.3 | 9.1&nbsp;·&nbsp;6.1 |
+| Feb&nbsp;2026 | 9.1&nbsp;·&nbsp;3.7 | 8.0&nbsp;·&nbsp;1.4 |
+| Mar&nbsp;2026 | 2.9&nbsp;·&nbsp;2.3 | 3.6&nbsp;·&nbsp;3.1 |
+| Apr&nbsp;2026 | 3.0&nbsp;·&nbsp;3.5 | 5.9&nbsp;·&nbsp;4.1 |
+| May&nbsp;2026 | 5.3&nbsp;·&nbsp;5.3 | 5.5&nbsp;·&nbsp;3.7 |
+| Jun&nbsp;2026 | 7.2&nbsp;·&nbsp;0.3 | 10.5&nbsp;·&nbsp;0.7 |
+| Jul&nbsp;2026 | 4.9&nbsp;·&nbsp;4.6 | 6.3&nbsp;·&nbsp;4.1 |
+| Aug&nbsp;2026 | 9.0&nbsp;·&nbsp;7.5 | 9.9&nbsp;·&nbsp;5.0 |
+| Sep&nbsp;2026 | 3.8&nbsp;·&nbsp;6.5 | 5.9&nbsp;·&nbsp;5.6 |
+| Oct&nbsp;2026 | 4.9&nbsp;·&nbsp;8.8 | 8.2&nbsp;·&nbsp;4.9 |
+| Nov&nbsp;2026 | 9.1&nbsp;·&nbsp;3.4 | 8.5&nbsp;·&nbsp;1.8 |
 
 Nov 2026 ends on day 27.
 

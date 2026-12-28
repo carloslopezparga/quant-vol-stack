@@ -53,14 +53,14 @@ def by_month(d: dict) -> str:
     out = ["| | 15 minutes | 5 minutes |", "|---|---:|---:|"]
     table = {(r["month"], r["window"]): r for r in d["by_month"]}
     for m in sorted({r["month"] for r in d["by_month"]}):
-        cells = ["&nbsp;·&nbsp;".join(f"{table[m, w][k]:.2f}" for k in ("vs_naive", "vs_ewma")) for w in (15, 5)]
+        cells = ["&nbsp;·&nbsp;".join(f"{table[m, w][k]:.1f}" for k in ("vs_naive", "vs_ewma")) for w in (15, 5)]
         out.append(f"| {month(m).replace(' ', '&nbsp;')} | " + " | ".join(cells) + " |")
     return "\n".join(out)
 
 
 def smallest(d: dict, key: str) -> str:
     r = min(d["by_month"], key=lambda r: r[key])
-    return f"{r[key]:.2f}&nbsp;% ({month(r['month'])}, {r['window']}-minute markets)"
+    return f"{r[key]:.1f}&nbsp;% ({month(r['month'])}, {r['window']}-minute markets)"
 
 
 def page(d: dict) -> str:
