@@ -1,5 +1,5 @@
-"""The charts of the README and of reports/backtest.md: SVG, one layout for a computer and one for a phone, in
-GitHub's two themes.
+"""The charts of the README, in its two languages, and of reports/backtest.md: SVG, one layout for a computer and one
+for a phone, in GitHub's two themes.
 
     python scripts/readme_charts.py            # redraws docs/assets/*.svg from docs/assets/readme_charts.json
     python scripts/readme_charts.py --data     # first refreshes the backtest numbers from reports/backtest.pkl
@@ -11,6 +11,7 @@ Drawing uses the standard library only.
 from __future__ import annotations
 
 import json
+import re
 import sys
 from html import escape
 from pathlib import Path
@@ -31,6 +32,36 @@ FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, A
 BY_MINUTE = [("ext_HAR_t", "extended HAR + Student-t", "a"), ("tweet_HAR_t", "HAR(1,5,15) + Student-t", "b"),
              ("ext_HAR_gauss", "extended HAR + normal", "c"), ("ewma_gauss", "EWMA vol + normal", "grey")]
 CALIBRATION = [("tweet_HAR_t", "HAR(1,5,15) + Student-t", "b"), ("naive_gauss", "naive (30-day vol, normal)", "grey")]
+
+# What the charts of README.es.md say.
+ES = {
+    "extended HAR + Student-t": "HAR ampliado + t de Student",
+    "HAR(1,5,15) + Student-t": "HAR(1,5,15) + t de Student",
+    "extended HAR + normal": "HAR ampliado + normal",
+    "EWMA vol + normal": "volatilidad EWMA + normal",
+    "naive (30-day vol, normal)": "ingenuo (volatilidad de 30 días, normal)",
+    "Better near the close, thanks to the fat tails": "Mejor cerca del cierre, por las colas gordas",
+    "Log loss cut against the naive model, 15-minute markets": "Pérdida logarítmica que le quita al ingenuo, a 15 min",
+    "minutes left": "minutos que quedan",
+    "When it says 60 %, it happens 60 %": "Cuando dice un 60 %, pasa un 60 %",
+    "Observed minus predicted, in points: 0 is perfect": "Lo que pasa menos lo que dice, en puntos: ideal, 0",
+    "what the model says for Up": "lo que el modelo dice de Up",
+    "The gain of the study did not come back": "La ganancia del estudio no se repitió",
+    "Return per dollar of each entry rule, simulated": "Lo que da por dólar cada regla de entrada, simulado",
+    "edge study, November": "estudio, noviembre",
+    "7 new days, December, with 90 % interval": "7 días nuevos, diciembre, con intervalo del 90 %",
+    "break-even": "ni gana ni pierde",
+    "A · uncorrected, any price": "A · sin corregir, a cualquier precio",
+    "C · corrected, edge ≥ 0.05": "C · corregido, ventaja ≥ 0,05",
+    "D · corrected, edge ≥ 0.08": "D · corregido, ventaja ≥ 0,08",
+    "E · rule C, last 6 minutes": "E · regla C, últimos 6 minutos",
+    "P · the simulator's defaults": "P · la que trae el simulador",
+}
+
+
+def spanish(text: str) -> str:
+    """A text without a translation stops the drawing: nothing stays in English by accident."""
+    return ES[text] if re.search("[A-Za-z]{2}", text) else re.sub(r"(?<=\d)\.(?=\d)", ",", text)
 
 
 def refresh() -> None:
@@ -70,11 +101,12 @@ def refresh() -> None:
 
 
 class Svg:
-    def __init__(self, w: float, h: float, theme: dict):
-        self.w, self.h, self.t, self.p = w, h, theme, []
+    def __init__(self, w: float, h: float, theme: dict, lang: str = "en"):
+        self.w, self.h, self.t, self.p, self.lang = w, h, theme, [], lang
 
     def text(self, x, y, s, size=13, fill="soft", anchor="start", weight=400, halo=False):
         """`halo` clears the grid behind the letters."""
+        s = spanish(s) if self.lang == "es" else s
         back = f' paint-order="stroke" stroke="{self.t["page"]}" stroke-width="6" stroke-linejoin="round"' if halo else ""
         self.p.append(f'<text x="{x:.1f}" y="{y:.1f}" font-size="{size}" fill="{self.t[fill]}" text-anchor="{anchor}" '
                       f'font-weight="{weight}"{back}>{escape(s)}</text>')
@@ -213,24 +245,24 @@ def stability(theme: dict, d: dict, phone: bool) -> str:
     return s.out()
 
 
-def backtest(theme: dict, d: dict, phone: bool) -> str:
+def backtest(theme: dict, d: dict, phone: bool, lang: str = "en") -> str:
     if phone:
-        s = Svg(340, 742, theme)
+        s = Svg(340, 742, theme, lang)
         by_minute(s, d["by_minute"], 4, 18, 332, 356)
         calibration(s, d["calibration"], 4, 414, 332, 322)
     else:
-        s = Svg(830, 368, theme)
+        s = Svg(830, 368, theme, lang)
         by_minute(s, d["by_minute"], 4, 18, 416, 346)
         calibration(s, d["calibration"], 462, 18, 364, 346)
     return s.out()
 
 
-def holdout(theme: dict, d: dict, phone: bool) -> str:
+def holdout(theme: dict, d: dict, phone: bool, lang: str = "en") -> str:
     rows, step = d["holdout"], 54 if phone else 38
     w = 340 if phone else 830
     left, right, top = (12, 328, 118) if phone else (244, 744, 104)
     bottom = top + step * len(rows)
-    s = Svg(w, bottom + 46, theme)
+    s = Svg(w, bottom + 46, theme, lang)
     fx = lambda v: left + (v + 16) / 30 * (right - left)
     s.text(4, 18, "The gain of the study did not come back", 15, "text", weight=600)
     s.text(4, 38, "Return per dollar of each entry rule, simulated", 12.5)
@@ -261,14 +293,22 @@ def holdout(theme: dict, d: dict, phone: bool) -> str:
     return s.out()
 
 
+def charts(d: dict):
+    """Every file there has to be in docs/assets, with what it has inside."""
+    for theme, colours in THEMES.items():
+        for size in ("wide", "tall"):
+            tall = size == "tall"
+            yield f"stability-{size}-{theme}.svg", stability(colours, d, tall)
+            for name, draw in (("backtest", backtest), ("holdout", holdout)):
+                yield f"{name}-{size}-{theme}.svg", draw(colours, d, tall)
+                yield f"{name}-{size}-es-{theme}.svg", draw(colours, d, tall, "es")
+
+
 def main() -> None:
     if "--data" in sys.argv:
         refresh()
-    d = json.loads(DATA.read_text(encoding="utf-8"))
-    for theme, colours in THEMES.items():
-        for size in ("wide", "tall"):
-            for name, draw in (("backtest", backtest), ("stability", stability), ("holdout", holdout)):
-                (OUT / f"{name}-{size}-{theme}.svg").write_text(draw(colours, d, size == "tall"), encoding="utf-8")
+    for name, svg in charts(json.loads(DATA.read_text(encoding="utf-8"))):
+        (OUT / name).write_text(svg, encoding="utf-8")
 
 
 if __name__ == "__main__":
