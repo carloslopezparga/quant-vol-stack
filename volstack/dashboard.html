@@ -454,7 +454,7 @@ body::after{content:"";position:fixed;inset:0;z-index:50;pointer-events:none;
     <div class="idt">
       <div class="l1"><span class="lead">PAPER · HAR + STUDENT-T · UP ↔ DOWN</span><span class="tagbox" id="h-assets">CRIPTO 5M / 15M</span></div>
       <h1 class="l2"><span><span class="nm">volstack</span> // SIMULADOR POLYMARKET</span><span class="demo" id="h-demo" hidden>DEMO · DATOS INVENTADOS</span></h1>
-      <div class="l3"><span class="fd" id="feeds" aria-live="polite"></span><span>DINERO FICTICIO · SIN ÓRDENES REALES</span><a href="/glass">VISTA ANTERIOR ↗</a><button type="button" class="thm" id="thm" aria-label="Cambiar los colores del panel">◐ AZUL</button></div>
+      <div class="l3"><span class="fd" id="feeds" aria-live="polite"></span><span>DINERO FICTICIO · SIN ÓRDENES REALES</span><a href="/glass" id="glass">VISTA ANTERIOR ↗</a><button type="button" class="thm" id="thm" title="Cambiar los colores del panel">◐ AZUL</button></div>
     </div>
   </div>
   <div class="hstats">
@@ -1310,7 +1310,7 @@ function drawBars(){
 function ensureMulti(){const box=$("multi");S.order.forEach(k=>{if($("mr-"+k))return;const b=document.createElement("button");b.type="button";b.className="mrow";b.id="mr-"+k;
   b.innerHTML='<span class="ml"></span><canvas aria-hidden="true"></canvas><span class="mv"></span>';b.addEventListener("click",()=>setFocus(k));box.appendChild(b)})}
 function drawMulti(){ensureMulti();
-  S.order.forEach(k=>{const m=S.mk.get(k),st=m.state,b=$("mr-"+k);b.setAttribute("aria-pressed",String(k===S.focus));b.setAttribute("aria-label",`Ver ${mkName(st)} en detalle`);
+  S.order.forEach(k=>{const m=S.mk.get(k),st=m.state,b=$("mr-"+k);b.setAttribute("aria-pressed",String(k===S.focus));b.title=`Ver ${mkName(st)} en detalle`;
     setT(b.children[0],shortKey(k));const gpn=st.p_up!=null&&st.mid_up!=null?st.p_up-st.mid_up:null;setT(b.children[2],gpn==null?"—":scents(gpn));setC(b.children[2],"mv "+cls(gpn));
     const f=fit(b.children[1]);if(!f||!st.start)return;const [ctx,w,h]=f,W=st.end-st.start,X=t=>(t-st.start)/W*w,yc=h/2,SC=.10,Y=v=>yc-Math.max(-1,Math.min(1,v/SC))*(h/2-2);
     L(ctx,0,yc,w,yc,rgba(C.tx,.35));const d=decim(m.series,220);
@@ -1445,7 +1445,22 @@ function connect(){
   ws.onclose=()=>{S.connected=false;$("conn").style.display="block";setT("w-status","Sin conexión");setC("w-status","ps");setTimeout(connect,Math.min(4000,500*(++retry)))};
   ws.onerror=()=>ws.close();
 }
-connect();
+/* sin servidor: una grabación del modo demo (scripts/record_demo.py), en bucle y movida a la hora de ahora */
+async function replay(url){
+  const out=$("glass");out.href="https://github.com/carloslopezparga/quant-vol-stack";setT("glass","CÓDIGO ↗");
+  const msgs=await new Response((await fetch(url)).body.pipeThrough(new DecompressionStream("gzip"))).json();
+  const t0=msgs[0].now,end=msgs[msgs.length-1].now,DAY=86400;     // en la grabación solo las horas están a menos de un día de t0
+  const move=(v,by)=>typeof v==="number"?(Math.abs(v-t0)<DAY?v+by:v):Array.isArray(v)?v.map(x=>move(x,by)):v&&typeof v==="object"?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,move(x,by)])):v;
+  let by=0,i=msgs.length;
+  const tick=()=>{if(document.hidden)return;
+    if(i>=msgs.length||Date.now()/1000-by-msgs[i].now>5){by=Date.now()/1000-t0;i=0}     // se acabó, o se vuelve de otra pestaña
+    let news=false;while(i<msgs.length&&msgs[i].now+by<=Date.now()/1000+.001){apply(move(msgs[i++],by));news=true}
+    if(news)renderAll()};
+  S.connected=true;$("conn").style.display="none";tick();setInterval(tick,100);
+}
+const REC=document.documentElement.dataset.replay;
+if(REC)replay(REC).catch(()=>{$("conn").style.display="block";setT("w-status","Sin grabación");setC("w-status","ps")});
+else connect();
 setInterval(tickClocks,250);
 requestAnimationFrame(frame);
 </script>

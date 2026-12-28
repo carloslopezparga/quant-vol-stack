@@ -517,6 +517,14 @@ class PaperTrader:
             "log": list(self.log)[-80:],
         }
 
+    def cursor(self, snap: dict) -> dict:
+        """Where a panel is after getting `snap`: from there on it only needs `delta`."""
+        last = lambda rows, key=0: rows[-1][key] if rows else 0  # noqa: E731
+        return {"series": {m["state"]["key"]: last(m["series"]) for m in snap["markets"]},
+                "trades": {m["state"]["key"]: last(m["trades"]) for m in snap["markets"]},
+                "eq": last(snap["equity"]), "fill": last(snap["fills"], "id"), "log": last(snap["log"], "id"),
+                "settled": len(self.account.settled)}
+
     def delta(self, cur: dict) -> dict:
         """Only what changed since the cursor `cur` (per websocket connection)."""
         mk = []
@@ -564,12 +572,7 @@ class PaperTrader:
             ws = web.WebSocketResponse(heartbeat=20, compress=False)
             await ws.prepare(request)
             snap = self.snapshot()
-            cur = {"series": {m["state"]["key"]: (m["series"][-1][0] if m["series"] else 0.0) for m in snap["markets"]},
-                   "trades": {m["state"]["key"]: (m["trades"][-1][0] if m["trades"] else 0.0) for m in snap["markets"]},
-                   "eq": snap["equity"][-1][0] if snap["equity"] else 0.0,
-                   "fill": snap["fills"][-1]["id"] if snap["fills"] else 0,
-                   "log": snap["log"][-1]["id"] if snap["log"] else 0,
-                   "settled": len(self.account.settled)}
+            cur = self.cursor(snap)
             await ws.send_str(dumps(snap))
 
             async def pusher():

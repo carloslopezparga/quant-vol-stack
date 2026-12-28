@@ -169,18 +169,20 @@ class DemoTrader(PaperTrader):
         return {"binance": True, "chainlink": True, "polymarket": True, "polymarket_error": None,
                 "books_ws": True, "book_msgs": self._msgs}
 
+    def demo_tick(self, now: float):
+        for r in self.runners:
+            r.demo_step(now)
+        if now - self._last_eq >= 1.0:
+            self._last_eq = now
+            self.equity_hist.append([round(now, 1), round(self.equity(), 4)])
+
     async def run(self, duration_s: float | None = None):
         runner = await self._serve() if self.port else None
         self.say("MODO DEMO: datos inventados, nada de esto es real")
         t_end = None if duration_s is None else time.time() + duration_s
         while t_end is None or time.time() < t_end:
             await asyncio.sleep(TICK_S - (time.time() % TICK_S))
-            now = time.time()
-            for r in self.runners:
-                r.demo_step(now)
-            if now - self._last_eq >= 1.0:
-                self._last_eq = now
-                self.equity_hist.append([round(now, 1), round(self.equity(), 4)])
+            self.demo_tick(time.time())
         if runner is not None:
             await runner.cleanup()
 
