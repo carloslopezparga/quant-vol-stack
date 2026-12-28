@@ -99,11 +99,15 @@ use `replay` with the recorded books ([polydata5/polymarket-updown-5m-ws](https:
 
 **HAR** ([Corsi, 2009](https://doi.org/10.1093/jjfinec/nbp001)), one OLS fit per horizon τ:
 
-$$\ln\frac{RV_{\text{fwd}}(\tau)}{\tau} = \beta_0 + \sum_k \beta_k \ln\frac{RV_k}{k} \quad (+\ \text{hour-of-day, weekend})$$
+$$\ln\frac{RV_{\text{fwd}}(\tau)}{\tau} = \beta_0 + \sum_k \beta_k \ln\frac{RV_k}{k}$$
+
+plus a term for the hour of the day and another one for the weekend.
 
 **Student-t valuation**
 
-$$p_{\text{Up}} = 1 - T_\nu\left(\frac{\ln(K/S) - \mu_\tau}{s_\tau}\right) \qquad s_\tau = c \sqrt{v_\tau \cdot \frac{\nu-2}{\nu}}$$
+$$p_{\text{Up}} = 1 - T_\nu\left(\frac{\ln(K/S) - \mu_\tau}{s_\tau}\right)$$
+
+$$s_\tau = c \sqrt{v_\tau \cdot \frac{\nu-2}{\nu}}$$
 
 Entry rules: **value** buys when model value − (ask + fee) clears a threshold; **pair lock** buys the other
 side when the average cost of a matched Up + Down pair, fees included, stays below $1 minus a margin.
