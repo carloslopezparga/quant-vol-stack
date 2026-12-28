@@ -59,28 +59,28 @@ The smallest gain is 2.9&nbsp;% (Mar 2026, 15-minute markets) against the naive 
 
 Log loss cut, in %. First against the naive model, then against EWMA.
 
-| | 15 minutes | 5 minutes |
+| Month | 15 min | 5 min |
 |---|---:|---:|
-| Apr&nbsp;2025 | 4.7&nbsp;·&nbsp;4.9 | 6.4&nbsp;·&nbsp;6.9 |
-| May&nbsp;2025 | 5.8&nbsp;·&nbsp;5.0 | 7.1&nbsp;·&nbsp;5.9 |
-| Jun&nbsp;2025 | 6.7&nbsp;·&nbsp;4.8 | 6.9&nbsp;·&nbsp;5.1 |
-| Jul&nbsp;2025 | 5.6&nbsp;·&nbsp;7.5 | 7.2&nbsp;·&nbsp;6.2 |
-| Aug&nbsp;2025 | 6.5&nbsp;·&nbsp;6.7 | 7.2&nbsp;·&nbsp;5.9 |
-| Sep&nbsp;2025 | 5.0&nbsp;·&nbsp;6.5 | 6.1&nbsp;·&nbsp;6.6 |
-| Oct&nbsp;2025 | 8.7&nbsp;·&nbsp;2.8 | 6.3&nbsp;·&nbsp;3.0 |
-| Nov&nbsp;2025 | 6.5&nbsp;·&nbsp;4.4 | 4.8&nbsp;·&nbsp;1.8 |
-| Dec&nbsp;2025 | 6.0&nbsp;·&nbsp;3.1 | 6.8&nbsp;·&nbsp;5.3 |
-| Jan&nbsp;2026 | 7.7&nbsp;·&nbsp;7.3 | 9.1&nbsp;·&nbsp;6.1 |
-| Feb&nbsp;2026 | 9.1&nbsp;·&nbsp;3.7 | 8.0&nbsp;·&nbsp;1.4 |
-| Mar&nbsp;2026 | 2.9&nbsp;·&nbsp;2.3 | 3.6&nbsp;·&nbsp;3.1 |
-| Apr&nbsp;2026 | 3.0&nbsp;·&nbsp;3.5 | 5.9&nbsp;·&nbsp;4.1 |
-| May&nbsp;2026 | 5.3&nbsp;·&nbsp;5.3 | 5.5&nbsp;·&nbsp;3.7 |
-| Jun&nbsp;2026 | 7.2&nbsp;·&nbsp;0.3 | 10.5&nbsp;·&nbsp;0.7 |
-| Jul&nbsp;2026 | 4.9&nbsp;·&nbsp;4.6 | 6.3&nbsp;·&nbsp;4.1 |
-| Aug&nbsp;2026 | 9.0&nbsp;·&nbsp;7.5 | 9.9&nbsp;·&nbsp;5.0 |
-| Sep&nbsp;2026 | 3.8&nbsp;·&nbsp;6.5 | 5.9&nbsp;·&nbsp;5.6 |
-| Oct&nbsp;2026 | 4.9&nbsp;·&nbsp;8.8 | 8.2&nbsp;·&nbsp;4.9 |
-| Nov&nbsp;2026 | 9.1&nbsp;·&nbsp;3.4 | 8.5&nbsp;·&nbsp;1.8 |
+| Apr&nbsp;2025 | 4.7 · 4.9 | 6.4 · 6.9 |
+| May&nbsp;2025 | 5.8 · 5.0 | 7.1 · 5.9 |
+| Jun&nbsp;2025 | 6.7 · 4.8 | 6.9 · 5.1 |
+| Jul&nbsp;2025 | 5.6 · 7.5 | 7.2 · 6.2 |
+| Aug&nbsp;2025 | 6.5 · 6.7 | 7.2 · 5.9 |
+| Sep&nbsp;2025 | 5.0 · 6.5 | 6.1 · 6.6 |
+| Oct&nbsp;2025 | 8.7 · 2.8 | 6.3 · 3.0 |
+| Nov&nbsp;2025 | 6.5 · 4.4 | 4.8 · 1.8 |
+| Dec&nbsp;2025 | 6.0 · 3.1 | 6.8 · 5.3 |
+| Jan&nbsp;2026 | 7.7 · 7.3 | 9.1 · 6.1 |
+| Feb&nbsp;2026 | 9.1 · 3.7 | 8.0 · 1.4 |
+| Mar&nbsp;2026 | 2.9 · 2.3 | 3.6 · 3.1 |
+| Apr&nbsp;2026 | 3.0 · 3.5 | 5.9 · 4.1 |
+| May&nbsp;2026 | 5.3 · 5.3 | 5.5 · 3.7 |
+| Jun&nbsp;2026 | 7.2 · 0.3 | 10.5 · 0.7 |
+| Jul&nbsp;2026 | 4.9 · 4.6 | 6.3 · 4.1 |
+| Aug&nbsp;2026 | 9.0 · 7.5 | 9.9 · 5.0 |
+| Sep&nbsp;2026 | 3.8 · 6.5 | 5.9 · 5.6 |
+| Oct&nbsp;2026 | 4.9 · 8.8 | 8.2 · 4.9 |
+| Nov&nbsp;2026 | 9.1 · 3.4 | 8.5 · 1.8 |
 
 Nov 2026 ends on day 27.
 
@@ -90,7 +90,7 @@ Nov 2026 ends on day 27.
 
 Extended HAR + Student-t, fitted for Nov 2026.
 
-| Minutes left | ν (tails) | c (scale) | R² of the HAR |
+| Minutes left | ν | c | R² |
 |---:|---:|---:|---:|
 | 1 | 3.04 | 1.698 | 0.553 |
 | 3 | 3.84 | 1.627 | 0.676 |
