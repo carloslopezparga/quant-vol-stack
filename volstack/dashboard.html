@@ -436,6 +436,12 @@ body::after{content:"";position:fixed;inset:0;z-index:50;pointer-events:none;
   .feed,.foot{border-radius:14px}
   .mks{grid-template-columns:1fr 1fr} .mk{padding:7px 9px 8px} .mk .a{flex-wrap:wrap;gap:0 8px} .mk .n em{display:none}
   .hs .val{font-size:15px} .hclock .t{font-size:17px}
+  /* aquí nada baja de 12 px: la letra crece en el sitio que tenía el espaciado */
+  .lab,.l1,.l3,.thm,.demo,.hs .k,.src,.fd,.hclock .wr,.lf,.feedin,.mk .n small,.mk .a,.mk .s,.ph,.ph .ps,.tag,.cap,
+  .kv.sm,.tip,.wl1,.pill,.wl2,.wl3,.payn .lab,.zbox .zt,.zbox .zf,.askl,.askf,.seed .sl,.mh,.fx small,.fx.sm,
+  .chips div,.mz,.pbar,.mnote,.har,.rkh,.ov,.ov.tl b,.ov.note,.tc .sub,.tc .tm,.none,.qh,.qleg,.qh2,.mrow .ml,
+  .mrow .mv,.sh,.sf,.kv.g2,.trace,.arrx,.foot,.err,.conn{font-size:12px;letter-spacing:.02em}
+  .ph .pt,.ph .ps,.qh,.qh2{white-space:normal;overflow:visible} .chips{grid-template-columns:1fr} .tagbox{letter-spacing:.02em;white-space:normal}
 }
 /* sin transparencias / alto contraste / sin movimiento */
 @media (prefers-reduced-transparency:reduce){
@@ -701,7 +707,8 @@ function readTheme(){const v=cssv;
 readTheme();
 const MONO=cssv("--mono"), INK="#04140b";
 const gridc=a=>`rgba(${TC.grid},${a})`;
-const FT=(px,w=500)=>`${w} ${px}px ${MONO}`;
+const PHONE=matchMedia("(max-width:480px)");
+const FT=(px,w=500)=>`${w} ${PHONE.matches?Math.max(px,11):px}px ${MONO}`;
 
 /* ------------------------------------------------------------ formato */
 const nf=d=>new Intl.NumberFormat("es-ES",{minimumFractionDigits:d,maximumFractionDigits:d,useGrouping:"always"});
@@ -1267,7 +1274,7 @@ function drawCandle(){
   const f=fit($("c-candle"));if(!f)return;const [ctx,w,h]=f,m=F0(),tip=$("tip-candle");
   if(!m||!m.state.start){none(ctx,w,h,"ESPERANDO MERCADO");tip.style.display="none";return}
   const st=m.state,cd=candles(m);if(!cd.length){none(ctx,w,h,"ESPERANDO PRECIO");tip.style.display="none";return}
-  const SUB=34,g={l:4,r:60,t:6,b:SUB+14},W=st.end-st.start,xR=w-g.r,cw=(xR-g.l)/CN,now=Math.min(S.now,st.end),tau=Math.max(1,st.end-now);
+  const SUB=34,g={l:4,r:PHONE.matches?68:60,t:6,b:SUB+14},W=st.end-st.start,xR=w-g.r,cw=(xR-g.l)/CN,now=Math.min(S.now,st.end),tau=Math.max(1,st.end-now);
   const sc=sigPS(m)[0]*Math.sqrt(tau),S0=st.S??cd[cd.length-1].c,q90=t4inv(.95),q50=t4inv(.75);
   let lo=Infinity,hi=-Infinity;cd.forEach(c=>{if(c.l<lo)lo=c.l;if(c.h>hi)hi=c.h});if(st.K!=null){lo=Math.min(lo,st.K);hi=Math.max(hi,st.K)}
   {const mid=(lo+hi)/2,half=Math.max((hi-lo)/2,S0*2e-5),want=S0*(Math.exp(q90*sc)-1)+Math.abs(S0-mid),hh=Math.max(half*1.12,Math.min(want*1.04,half/.3));lo=mid-hh;hi=mid+hh}
