@@ -24,3 +24,17 @@ jobs:
       - run: pip install -r requirements.txt
       # offline: the tests use synthetic data and never touch Polymarket or Binance
       - run: python -m pytest -q
+
+  # Where the simulator is used. The launcher is asked for its help and gets no keyboard, so it ends by itself.
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - name: The double click (creates the environment, installs and starts)
+        shell: cmd
+        run: call scripts\simulador.bat --help < NUL
+      - run: .venv\Scripts\python -m pip install -q pytest
+      - run: .venv\Scripts\python -m pytest -q
+      - name: The dashboard with made-up data, for ten seconds
+        run: .venv\Scripts\python -m volstack demo --speed 20 --duration 10
