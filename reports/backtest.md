@@ -100,6 +100,7 @@ Extended HAR + Student-t, fitted for Nov 2026.
 
 - **ν:** how fat the tails are. Lower means more shocks; a normal would be infinite.
 - **c:** the correction for one-minute ranges, which measure less variance than there is until settlement.
+- **R²:** how much of the ups and downs of volatility the HAR sees coming. 1 would be all of them.
 
 ## What it does not say
 
