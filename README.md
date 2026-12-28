@@ -1,3 +1,4 @@
+<a href="https://motionforge-gamma.vercel.app/workshop/quant-vol-stack">
 <picture>
   <source media="(prefers-color-scheme: dark) and (prefers-reduced-motion: reduce)" srcset="docs/readme/banner-dark.webp">
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/readme/banner-light.webp">
@@ -6,12 +7,15 @@
   <source media="(prefers-color-scheme: dark)" srcset="docs/readme/banner-dark.webp">
   <img src="docs/readme/banner-light.webp" width="100%" alt="Twelve translucent sheets in a row, each one the fitted Student-t density for one horizon: tall and narrow at 3 minutes, low and wide at 14, split at the price to beat into a cyan half (Up) and an orange half (Down).">
 </picture>
+</a>
 
 # Quant Vol Stack
 
 **HAR volatility and a Student-t to price Polymarket's 5- and 15-minute Up/Down markets, with a paper-trading simulator to test it honestly.**
 
 <sub>The picture is the model: one sheet per horizon, from 3 to 14 minutes before the close, with the tails and scales of <a href="models/model.json"><code>models/model.json</code></a>. The price to beat splits each sheet into Up (cyan) and Down (orange).</sub>
+
+[Open it in 3D](https://motionforge-gamma.vercel.app/workshop/quant-vol-stack): turn it, stop it and look into [the present](https://motionforge-gamma.vercel.app/workshop/quant-vol-stack#1), [one sheet per minute](https://motionforge-gamma.vercel.app/workshop/quant-vol-stack#2), [the fat tails](https://motionforge-gamma.vercel.app/workshop/quant-vol-stack#3), [the price to beat](https://motionforge-gamma.vercel.app/workshop/quant-vol-stack#4) and [whether it makes money](https://motionforge-gamma.vercel.app/workshop/quant-vol-stack#5).
 
 | Question | Answer so far |
 |---|---|
