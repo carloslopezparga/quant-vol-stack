@@ -7,7 +7,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232f6fe6'/%3E%3Cpath d='M6 21l6-7 5 4 9-10' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600;700&family=JetBrains+Mono:wght@400;500;700;800&family=Syne:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600;700&family=JetBrains+Mono:wght@400;500;700;800&family=Syne:wght@600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <script>try{if(localStorage.getItem("volstack-theme")==="azul")document.documentElement.dataset.theme="azul"}catch(e){}</script>
 <style>
 /* =====================================================================
@@ -140,6 +140,8 @@ body::after{content:"";position:fixed;inset:0;z-index:50;pointer-events:none;
 
 /* ----------------------------------------------------------- mercados */
 .mks{display:grid;grid-template-columns:repeat(auto-fit,minmax(214px,1fr));gap:8px;padding:8px 10px 0}
+.mks:empty{min-height:75px}   /* su sitio, hasta que llegan los mercados: así nada salta */
+@media (max-width:1121px){.mks:empty{min-height:150px}}
 .mk{appearance:none;border-radius:var(--rad);text-align:left;padding:7px 11px 8px;cursor:pointer;display:grid;grid-template-columns:1fr auto;gap:3px 8px;min-width:0;
   box-shadow:inset 0 1px 0 var(--edge-light),0 6px 16px rgba(0,0,0,.26);transition:border-color .16s,box-shadow .16s}
 .mk:hover{border-color:rgba(var(--ac-rgb),.5)}
@@ -434,7 +436,7 @@ body::after{content:"";position:fixed;inset:0;z-index:50;pointer-events:none;
   .kv.g2{grid-template-columns:auto 1fr}
   .big{font-size:30px}
   .feed,.foot{border-radius:14px}
-  .mks{grid-template-columns:1fr 1fr} .mk{padding:7px 9px 8px} .mk .a{flex-wrap:wrap;gap:0 8px} .mk .n em{display:none}
+  .mks{grid-template-columns:1fr 1fr} .mks:empty{min-height:289px} .mk{padding:7px 9px 8px} .mk .a{flex-wrap:wrap;gap:0 8px} .mk .n em{display:none}
   .hs .val{font-size:15px} .hclock .t{font-size:17px}
   /* aquí nada baja de 12 px: la letra crece en el sitio que tenía el espaciado */
   .lab,.l1,.l3,.thm,.demo,.hs .k,.src,.fd,.hclock .wr,.lf,.feedin,.mk .n small,.mk .a,.mk .s,.ph,.ph .ps,.tag,.cap,
@@ -459,7 +461,7 @@ body::after{content:"";position:fixed;inset:0;z-index:50;pointer-events:none;
     <div class="ava" aria-hidden="true">VS</div>
     <div class="idt">
       <div class="l1"><span class="lead">PAPER · HAR + STUDENT-T · UP ↔ DOWN</span><span class="tagbox" id="h-assets">CRIPTO 5M / 15M</span></div>
-      <h1 class="l2"><span><span class="nm">volstack</span> // SIMULADOR POLYMARKET</span><span class="demo" id="h-demo" hidden>DEMO · DATOS INVENTADOS</span></h1>
+      <h1 class="l2"><span><span class="nm">volstack</span> // SIMULADOR POLYMARKET</span> <span class="demo" id="h-demo" hidden>DEMO · DATOS INVENTADOS</span></h1>
       <div class="l3"><span class="fd" id="feeds" aria-live="polite"></span><span>DINERO FICTICIO · SIN ÓRDENES REALES</span><a href="/glass" id="glass">VISTA ANTERIOR ↗</a><button type="button" class="thm" id="thm" title="Cambiar los colores del panel">◐ AZUL</button><button type="button" class="thm" id="lng">EN</button></div>
     </div>
   </div>
@@ -1745,7 +1747,8 @@ $("lng").addEventListener("click",()=>{const l=EN?"es":"en",u=new URL(location.h
   u.searchParams.set("lang",l);location.replace(u)});
 addEventListener("keydown",e=>{if(!S.order.length||e.target.closest("input,textarea,select"))return;
   if(e.key==="ArrowRight"||e.key==="ArrowLeft"){const i=S.order.indexOf(S.focus),j=(i+(e.key==="ArrowRight"?1:-1)+S.order.length)%S.order.length;setFocus(S.order[j])}});
-if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{dirty.stats=true;if(S.acct)renderAll()});
+/* las letras llegan sin parar la página, y entonces se vuelven a pintar los gráficos */
+document.fonts?.addEventListener("loadingdone",()=>{dirty.stats=true;if(S.acct)renderAll()});
 
 let ws=null,retry=0;
 function connect(){
