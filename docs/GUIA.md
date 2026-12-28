@@ -37,7 +37,8 @@ Mientras esté abierta la ventana, simula. Al cerrarla se para; el saldo queda g
 Es un terminal de cristal: todo lo que enseña sale del simulador (lo único decorativo es la
 malla tenue que dibuja la superficie del toro y las líneas de flujo del núcleo). Arriba eliges
 mercado con un clic o con ← →, y los paneles de detalle cambian con él. Tiene dos temas de
-color, ámbar (por defecto) y azul: se cambia con el botón ◐ de la cabecera.
+color, ámbar (por defecto) y azul: se cambia con el botón ◐ de la cabecera. Sale en el idioma
+del navegador, español o inglés; el botón EN / ES de la cabecera lo cambia y se acuerda.
 
 - **Cabecera y cinta roja:** precio que liquida (Chainlink), valor del modelo (FAIR UP),
   precio del mercado y edge neto del mercado elegido; luces de las fuentes de datos. La cinta

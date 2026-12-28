@@ -70,7 +70,8 @@ python -m volstack demo \
 python -m volstack paper --open
 ```
 
-The dashboard opens at `http://127.0.0.1:8766` (demo) or `:8765` (paper).
+The dashboard opens at `http://127.0.0.1:8766` (demo) or `:8765` (paper), in English or Spanish:
+it follows your browser, and a button in its header changes it.
 
 On Windows, `scripts\simulador.bat` creates the environment, installs the requirements and starts `paper` with a double click.
 `paper` has to stay running to simulate; the fake balance lives in `runs/account.json`.

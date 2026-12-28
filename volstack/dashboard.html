@@ -218,7 +218,7 @@ body::after{content:"";position:fixed;inset:0;z-index:50;pointer-events:none;
 .zbox{padding:8px 9px;display:flex;flex-direction:column;gap:7px;text-align:center}
 .zbox .zt{color:var(--ac);font-weight:800;letter-spacing:.14em;font-size:10px;text-align:left}
 .zbox .val{font-size:15px;font-weight:800}
-.zbox .zf{margin-top:auto;font-size:9.5px;letter-spacing:.1em;color:var(--tx3);text-transform:uppercase;line-height:1.5}
+.zbox .zf{overflow-wrap:anywhere;margin-top:auto;font-size:9.5px;letter-spacing:.1em;color:var(--tx3);text-transform:uppercase;line-height:1.5}
 
 /* curva de asks */
 .askh{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;font-size:13px}
@@ -291,7 +291,7 @@ body::after{content:"";position:fixed;inset:0;z-index:50;pointer-events:none;
 .ud .n{font-size:21px;font-weight:800;line-height:1;margin-right:6px}
 .ud .val{font-size:12.5px;font-weight:700;margin-top:2px;white-space:nowrap}
 .udbar{height:8px;border-radius:999px;background:var(--r);overflow:hidden;margin:7px 0 5px} .udbar i{display:block;height:100%;background:var(--g);width:50%;transition:width .3s}
-.udbar.none{background:rgba(255,255,255,.08)} .udbar.none i{width:0}
+.udbar.zero{background:rgba(255,255,255,.08)} .udbar.zero i{width:0}
 #c-torus{position:absolute;inset:0;height:100%}
 .ov{position:absolute;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--tx3);pointer-events:none}
 .ov.tl{left:18px;top:11px;display:grid;gap:2px} .ov.tl b{color:var(--tx);font-size:11px;font-weight:800}
@@ -460,7 +460,7 @@ body::after{content:"";position:fixed;inset:0;z-index:50;pointer-events:none;
     <div class="idt">
       <div class="l1"><span class="lead">PAPER · HAR + STUDENT-T · UP ↔ DOWN</span><span class="tagbox" id="h-assets">CRIPTO 5M / 15M</span></div>
       <h1 class="l2"><span><span class="nm">volstack</span> // SIMULADOR POLYMARKET</span><span class="demo" id="h-demo" hidden>DEMO · DATOS INVENTADOS</span></h1>
-      <div class="l3"><span class="fd" id="feeds" aria-live="polite"></span><span>DINERO FICTICIO · SIN ÓRDENES REALES</span><a href="/glass" id="glass">VISTA ANTERIOR ↗</a><button type="button" class="thm" id="thm" title="Cambiar los colores del panel">◐ AZUL</button></div>
+      <div class="l3"><span class="fd" id="feeds" aria-live="polite"></span><span>DINERO FICTICIO · SIN ÓRDENES REALES</span><a href="/glass" id="glass">VISTA ANTERIOR ↗</a><button type="button" class="thm" id="thm" title="Cambiar los colores del panel">◐ AZUL</button><button type="button" class="thm" id="lng">EN</button></div>
     </div>
   </div>
   <div class="hstats">
@@ -501,7 +501,7 @@ body::after{content:"";position:fixed;inset:0;z-index:50;pointer-events:none;
             <div><span class="n g" id="ud-up-n">0</span><span class="lab">compras UP</span><div class="val g" id="ud-up-v">—</div></div>
             <div><span class="n r" id="ud-dn-n">0</span><span class="lab">compras DOWN</span><div class="val r" id="ud-dn-v">—</div></div>
           </div>
-          <div class="udbar none" id="ud-bar"><i></i></div>
+          <div class="udbar zero" id="ud-bar"><i></i></div>
           <div class="cap" id="ud-cap">sin compras todavía</div>
         </div>
       </section>
@@ -693,10 +693,308 @@ body::after{content:"";position:fixed;inset:0;z-index:50;pointer-events:none;
 <div class="foot glass" aria-hidden="true"><div class="feedw"><div class="feedin" id="foot"></div></div></div>
 <div class="conn" id="conn" role="status">Sin conexión con el simulador · reintentando</div>
 <div class="err" id="err" role="alert"></div>
+<script type="application/json" id="en">
+{"panel":{
+"VOLSTACK // simulador Polymarket":"VOLSTACK // Polymarket simulator",
+"// SIMULADOR POLYMARKET":"// POLYMARKET SIMULATOR",
+"CRIPTO 5M / 15M":"CRYPTO 5M / 15M",
+"CRIPTO":"CRYPTO",
+"DEMO · DATOS INVENTADOS":"DEMO · MADE-UP DATA",
+"DINERO FICTICIO · SIN ÓRDENES REALES":"FAKE MONEY · NO REAL ORDERS",
+"VISTA ANTERIOR ↗":"PREVIOUS VIEW ↗",
+"CÓDIGO ↗":"CODE ↗",
+"Cambiar los colores del panel":"Change the colours of the dashboard",
+"◐ AZUL":"◐ BLUE",
+"◐ ÁMBAR":"◐ AMBER",
+"MERCADO":"MARKET",
+"EDGE NETO":"NET EDGE",
+"GANADOS":"WON",
+"vacío":"empty",
+"<b>NO LLEGO A POLYMARKET.<\/b> Sin order books no se simulan compras. En España puede ser el bloqueo del operador; la alternativa es <code>python -m volstack replay<\/code> con los books grabados.":"<b>POLYMARKET IS OUT OF REACH.<\/b> Without order books no buys are simulated. In Spain it may be the operator's block; the alternative is <code>python -m volstack replay<\/code> with the recorded books.",
+"Error del panel: {} · línea {}":"Dashboard error: {} · line {}",
+"Sin conexión con el simulador · reintentando":"No connection to the simulator · retrying",
+"MODO DEMO · DATOS INVENTADOS · NADA DE ESTO ES REAL":"DEMO MODE · MADE-UP DATA · NONE OF THIS IS REAL",
+"ESPERANDO EVENTOS":"WAITING FOR EVENTS",
+"PRECIO CHAINLINK = EL DE LIQUIDACIÓN":"CHAINLINK PRICE = THE ONE THAT SETTLES",
+"FAIR P = DISTANCIA A K ENTRE VOLATILIDAD":"FAIR P = DISTANCE TO K OVER VOLATILITY",
+"VOLATILIDAD HAR · RV 1 / 5 / 15 MIN":"HAR VOLATILITY · RV 1 / 5 / 15 MIN",
+"COLAS STUDENT-T":"STUDENT-T TAILS",
+"COMISIÓN TAKER DESCONTADA":"TAKER FEE DEDUCTED",
+"PAPER · SIN ÓRDENES REALES":"PAPER · NO REAL ORDERS",
+"Mercados: elige el que se ve en detalle":"Markets: pick the one shown in detail",
+"Ver {} en detalle":"See {} in detail",
+"operando":"trading",
+"en pausa":"paused",
+"Cuenta ficticia":"Fake-money account",
+"Cuenta · Paper":"Account · Paper",
+"Activa":"Running",
+"Sin conexión":"Offline",
+"Sin grabación":"No recording",
+"runs/account.json · dinero ficticio":"runs/account.json · fake money",
+"modo demo · datos inventados":"demo mode · made-up data",
+"P&L total":"Total P&L",
+"▲ MEDIA {} · MEDIANA {}":"▲ AVERAGE {} · MEDIAN {}",
+"▲ SIN COMPRAS TODAVÍA":"▲ NO BUYS YET",
+"Mercados / h":"Markets / h",
+"Ganados":"Won",
+"En juego":"At stake",
+"Patrimonio":"Equity",
+"· caja":"· cash",
+"Lado menor / mayor":"Smaller / larger side",
+"sin posición":"no position",
+"cubierto":"hedged",
+"direccional":"directional",
+"Edge esperado → real":"Expected edge → actual",
+"compras UP":"UP buys",
+"compras DOWN":"DOWN buys",
+"sin compras todavía":"no buys yet",
+"últimas {} compras · {} del dinero en UP · {} cierres de par":"last {} buys · {} of the money in UP · {} pair closes",
+"Payoff de la posición":"Payoff of the position",
+"Payoff de la posición en el mercado elegido según gane UP o DOWN":"Payoff of the position in the chosen market if UP or DOWN wins",
+"Si gana UP":"If UP wins",
+"Si gana DOWN":"If DOWN wins",
+"Mín. payoff":"Min. payoff",
+"Valor esperado":"Expected value",
+"Con pares":"With pairs",
+"Direccional":"Directional",
+"Sin posición":"No position",
+"SIN POSICIÓN":"NO POSITION",
+"sin posición en esta ventana":"no position in this window",
+"pares":"pairs",
+"← GANA DOWN":"← DOWN WINS",
+"GANA UP →":"UP WINS →",
+"Modelo frente al libro":"Model against the book",
+"Modelo vs libro · Oportunidades":"Model vs book · Opportunities",
+"Diferencia entre la probabilidad del modelo y el precio del mercado, con las zonas donde el bot compra":"Gap between the model's probability and the market's price, with the zones where the bot buys",
+"ZONAS DE EDGE":"EDGE ZONES",
+"Umbral":"Threshold",
+"umbral":"threshold",
+"modelo − mercado":"model − market",
+"modelo":"model",
+"mercado":"market",
+"edge neto":"net edge",
+"entra con {}–{}":"enters with {}–{} left",
+"· dentro":"· inside",
+"· fuera":"· outside",
+"quedaban {}":"{} left",
+"ZONA UP · COMPRA UP":"UP ZONE · BUYS UP",
+"ZONA DOWN · COMPRA DOWN":"DOWN ZONE · BUYS DOWN",
+"AHORA":"NOW",
+"ESPERANDO MERCADO":"WAITING FOR THE MARKET",
+"ESPERANDO DATOS":"WAITING FOR DATA",
+"LIBRO VACÍO: SIN PRECIO DE MERCADO":"EMPTY BOOK: NO MARKET PRICE",
+"Curva de asks":"Ask curve",
+"Dónde cae una compra · Curva de asks":"Where a buy lands · Ask curve",
+"Precio de cada nivel de asks según el dinero acumulado, con el valor del modelo y el límite de compra":"Price of each ask level by cumulative money, with the model's value and the buy limit",
+"profundidad real del libro":"actual depth of the book",
+"Mejor ask":"Best ask",
+"sin libro":"no book",
+"SIN LIBRO":"NO BOOK",
+"compraría":"would buy",
+"espera":"waits",
+"LIBRO VACÍO":"EMPTY BOOK",
+"ESPERANDO LIBRO":"WAITING FOR THE BOOK",
+"LIBRO VACÍO: NO HAY ASKS":"EMPTY BOOK: NO ASKS",
+"FAIR {} VS ASK {} → EDGE NETO {} · UMBRAL {} → {}":"FAIR {} VS ASK {} → NET EDGE {} · THRESHOLD {} → {}",
+"COMPRA":"BUY",
+"NO ENTRA":"STAYS OUT",
+"ORDEN DEL TOPE":"ORDER AT THE CAP",
+"{} ACC":"{} SH",
+"{} acc":"{} sh",
+"MEDIO":"AVERAGE",
+"EDGE MEDIO":"AVERAGE EDGE",
+"SI GANA":"IF IT WINS",
+"HASTA EL LÍMITE HAY":"UP TO THE LIMIT THERE IS",
+"EL MEJOR ASK ({}) SUPERA EL LÍMITE DE COMPRA ({})":"THE BEST ASK ({}) IS ABOVE THE BUY LIMIT ({})",
+"NIVELES":"LEVELS",
+"EN EL LIBRO":"IN THE BOOK",
+"LÍMITE {} (FAIR − UMBRAL − COMISIÓN)":"LIMIT {} (FAIR − THRESHOLD − FEE)",
+"CAE AQUÍ · {}":"LANDS HERE · {}",
+"COMPRA ACUMULADA → {}":"CUMULATIVE BUY → {}",
+"Retrato de fase":"Phase portrait",
+"Retrato de fase · Cono":"Phase portrait · Cone",
+"Todos los mercados dentro de su cono de volatilidad: distancia al precio a batir frente al tiempo de ventana":"Every market inside its volatility cone: distance to the price to beat against time in the window",
+"valor direccional neto":"net directional value",
+"mayor residuo":"largest residual",
+"resto direccional":"directional remainder",
+"lado menor / mayor":"smaller / larger side",
+"coste medio del par":"average cost of a pair",
+"izquierda = apertura (S = K) · eje vertical = distancia a K en σ de la ventana":"left = open (S = K) · vertical axis = distance to K in σ of the window",
+"abanico = cono Student-t al 50 / 80 / 95 %":"fan = Student-t cone at 50 / 80 / 95%",
+"sin posiciones":"no positions",
+"CIERRE →":"CLOSE →",
+"APERTURA":"OPEN",
+"ESPERANDO PRECIO Y K":"WAITING FOR THE PRICE AND K",
+"Núcleo: entradas del modelo, toro de probabilidades y veredicto":"Core: what goes into the model, a torus of probabilities and the verdict",
+"Núcleo · Entradas → modelo → veredicto":"Core · Inputs → model → verdict",
+"compras {} · cierres de par {} · mercados {}":"buys {} · pair closes {} · markets {}",
+"Entradas del modelo en el mercado elegido":"What goes into the model in the chosen market",
+"Trayectoria de la probabilidad de cada mercado enrollada en un toro: el ángulo es el tiempo de ventana y la vuelta al tubo es P(UP)":"Path of each market's probability, wound on a torus: the angle is the time in the window and the turn around the tube is P(UP)",
+"{} hebras · {} nodos · {} operaciones":"{} threads · {} nodes · {} trades",
+"EJE FIJO":"FIXED AXIS",
+"SEÑAL":"SIGNAL",
+"INVENTARIO":"INVENTORY",
+"PARES":"PAIRS",
+"ENTRA":"ENTERS",
+"ESPERA":"WAITS",
+"EN PAUSA":"PAUSED",
+"ángulo = tiempo de ventana · vuelta al tubo = P(UP): fuera 50 %, agujero 0 / 100 % · blanco modelo y azul mercado, en media por tramos · pinchos = operaciones del mercado (blanco) y compras propias (color) · malla tenue = superficie":"angle = time in the window · turn around the tube = P(UP): outside 50%, hole 0 / 100% · model in white and market in blue, averaged in steps · pins = market trades (white) and own buys (colour) · faint mesh = surface",
+"· las líneas que entran y salen solo indican el flujo":"· the lines going in and out only show the flow",
+"Libro · mid":"Book · mid",
+"El modelo con los números de ahora":"The model with the current numbers",
+"Modelo ·":"Model ·",
+"Δ a K":"Δ to K",
+"σ al cierre":"σ to close",
+"al cierre":"to close",
+"reloj":"clock",
+"Reloj":"Clock",
+"esperando precio":"waiting for the price",
+"esperando precio y K":"waiting for the price and K",
+"comisión":"fee",
+"entra":"enters",
+"HAY EDGE, PERO EN PAUSA":"THERE IS EDGE, BUT PAUSED",
+"sin modelo todavía":"no model yet",
+"libro vacío: no hay ask con el que comparar":"empty book: no ask to compare with",
+"Volatilidad HAR · % por minuto":"HAR volatility · % per minute",
+"peso":"weight",
+"previsión":"forecast",
+"Escalera de edge":"Edge ladder",
+"{} lecturas":"{} readings",
+"sin lecturas":"no readings",
+"ESPERANDO LIBROS":"WAITING FOR THE BOOKS",
+"ENTRA ≥ {}¢":"ENTERS ≥ {}¢",
+"Histograma del edge neto del mejor lado en las lecturas de esta ventana, con el umbral de entrada":"Histogram of the best side's net edge in this window's readings, with the entry threshold",
+"lecturas de esta ventana en todos los mercados · mejor lado, con comisión · ▼ ahora en el mercado elegido":"this window's readings in every market · best side, fee included · ▼ now in the chosen market",
+"Ranking de entradas por edge neto":"Ranking of entries by net edge",
+"Ranking de entradas · Edge neto":"Entry ranking · Net edge",
+"caja libre {}":"free cash {}",
+"edge = fair − (ask + comisión) · entra si edge ≥ umbral · orden = lo que cabe en el libro hasta el límite, con el tope por orden":"edge = fair − (ask + fee) · enters if edge ≥ threshold · order = what fits in the book up to the limit, with the cap per order",
+"Mercado":"Market",
+"Lado":"Side",
+"Orden":"Order",
+"sin hueco":"no room",
+"ordenado por edge neto del mejor lado · clic en una fila para verla en detalle":"sorted by the best side's net edge · click a row to see it in detail",
+"Operaciones simuladas":"Simulated trades",
+"Operaciones en vivo · Cripto 5m / 15m":"Live trades · Crypto 5m / 15m",
+"Cierra el par en vez de vender":"Closes the pair instead of selling",
+"Compras simuladas y liquidaciones, la más reciente primero":"Simulated buys and settlements, latest first",
+"Todavía no hay compras simuladas":"No simulated buys yet",
+"PAR":"PAIR",
+"ENTRADA":"ENTRY",
+"AÑADE":"ADDS",
+"cierre de par · compra el lado contrario en vez de vender":"pair close · buys the other side instead of selling",
+" · par a ${}":" · pair at ${}",
+"fair {} > coste {} · edge {} · quedaban {}":"fair {} > cost {} · edge {} · {} left",
+"LIQUIDADO · GANÓ {}":"SETTLED · {} WON",
+"GASTADO":"SPENT",
+"COBRO":"PAID BACK",
+"edge esperado {} · {} compras · fuente {}":"expected edge {} · {} buys · source {}",
+"Métricas del mercado elegido":"Metrics of the chosen market",
+"Métricas quant · Precio y modelo":"Quant metrics · Price and model",
+"▒ cono 50 / 90 %":"▒ cone 50 / 90%",
+"Velas del precio en la ventana, medias móviles, bandas de Bollinger, precio a batir y cono hasta el cierre":"Price candles in the window, moving averages, Bollinger bands, price to beat and cone to the close",
+"ESPERANDO PRECIO":"WAITING FOR THE PRICE",
+"P(UP) MODELO":"MODEL P(UP)",
+"Resultado de los últimos mercados liquidados frente al edge esperado":"Result of the last settled markets against the expected edge",
+"SIN MERCADOS LIQUIDADOS":"NO SETTLED MARKETS",
+"● edge esperado":"● expected edge",
+"últimos 10 mercados":"last 10 markets",
+"Modelo − mercado por mercado · compra donde discrepan":"Model − market, market by market · buys where they disagree",
+"▒ modelo > mercado":"▒ model > market",
+"▒ modelo < mercado":"▒ model < market",
+"▲▼ compras propias":"▲▼ own buys",
+"│ ahora":"│ now",
+"Modelo − mercado · ¢":"Model − market · ¢",
+"Diferencia actual entre modelo y mercado en cada mercado":"Current gap between model and market in each market",
+"modelo · 5m":"model · 5m",
+"real · 5m":"realized · 5m",
+"compras · 60 s":"buys · 60 s",
+"Significancia estadística del edge":"Statistical significance of the edge",
+"Significancia del edge":"Significance of the edge",
+" · muestra pequeña":" · small sample",
+" · aún sin muestra":" · no sample yet",
+"MUESTRA INSUFICIENTE · n = {} (mín. {})":"SAMPLE TOO SMALL · n = {} (min. {})",
+"P&L medio por mercado":"Average P&L per market",
+"Distribución del P&L medio por mercado frente a la hipótesis de edge cero":"Distribution of the average P&L per market against the hypothesis of zero edge",
+"mercados":"markets",
+"ganados":"won",
+"IC 95 %":"95% CI",
+"esperado":"expected",
+"MEDIA {}":"AVERAGE {}",
+"■ H0 SIN EDGE":"■ H0 NO EDGE",
+"■ ESTIMADO":"■ ESTIMATE",
+"┆ ESPERADO":"┆ EXPECTED",
+"P&L acumulado":"Cumulative P&L",
+"P&L acumulado real frente al edge esperado acumulado":"Actual cumulative P&L against the cumulative expected edge",
+"real":"actual",
+"esperado · banda ±1,96":"expected · band ±1.96",
+"REAL {}":"ACTUAL {}",
+"ESPERADO {}":"EXPECTED {}",
+"real / esp.":"actual / exp.",
+"CUSUM · pérdida de edge":"CUSUM · loss of edge",
+"Detector CUSUM de que el resultado real cae por debajo del edge esperado":"CUSUM detector of the actual result falling below the expected edge",
+"ALARMA h=5":"ALARM h=5",
+"alarmas {}":"alarms {}",
+"Sharpe por mercado · bootstrap":"Sharpe per market · bootstrap",
+"Distribución bootstrap del ratio de Sharpe por mercado":"Bootstrap distribution of the Sharpe ratio per market",
+"Registro de decisiones":"Decision log",
+"Traza de decisiones · Log":"Decision trace · Log",
+"Registro de decisiones del simulador":"The simulator's decision log",
+"par":"pair",
+" · cierra par":" · closes a pair",
+"ganó {} · P&L {}":"{} won · P&L {}",
+"ventana nueva":"new window",
+"Llegada de compras":"Arrival of buys",
+"Cripto 5m / 15m":"Crypto 5m / 15m",
+"Mapa de calor: en gris la actividad del mercado y en amarillo las compras propias, por mercado y lado":"Heat map: the market's activity in grey and own buys in yellow, by market and side",
+"ahora":"now",
+"compras · tiempo activo":"buys · time running",
+"compra media":"average buy",
+"compra mediana":"median buy",
+"cierres de par":"pair closes",
+"gris = operaciones del mercado · amarillo = compras propias":"grey = market trades · yellow = own buys"
+},"simulator":{
+"arrancando":"starting",
+"operando":"trading",
+"buscando el mercado de esta ventana":"looking for this window's market",
+"el mercado de esta ventana aún no aparece":"this window's market is not listed yet",
+"esperando el precio a batir":"waiting for the price to beat",
+"precio a batir sin confirmar (entré a mitad de ventana)":"price to beat not confirmed (it started mid-window)",
+"Chainlink caído y sin base medida: S y K no son comparables":"Chainlink is down and there is no measured basis: S and K cannot be compared",
+"sin velas de Binance: {}":"no candles from Binance: {}",
+"desactivado: sin velas de Binance ({})":"switched off: no candles from Binance ({})",
+"no llego a la API de Polymarket ({})":"Polymarket's API is out of reach ({})",
+"precio a batir confirmado ({}): {}":"price to beat confirmed ({}): {}",
+"calentando con velas de Binance ({}) ... carpeta {}":"warming up with candles from Binance ({}) ... folder {}",
+"panel en {}":"dashboard at {}",
+"mercados: {}":"markets: {}",
+"MODO DEMO: datos inventados, nada de esto es real":"DEMO MODE: made-up data, none of this is real",
+"estimación propia ({})":"own estimate ({})"
+}}
+</script>
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-window.addEventListener("error",e=>{const b=$("err");if(!b)return;b.style.display="block";b.textContent="Error del panel: "+(e.message||e.error)+" · línea "+e.lineno});
+/* ------------------------------------------------------------- idioma
+   El panel está escrito en español. En inglés cada texto se busca en el bloque JSON «en», con {} donde va un dato:
+   _`quedaban ${x}` busca «quedaban {}». Lo que falte se queda en español, y tests/test_dashboard_english.py lo dice. */
+const LANG=(()=>{let l=new URLSearchParams(location.search).get("lang");
+  if(!l)try{l=localStorage.getItem("volstack-lang")}catch(e){}
+  return/^(es|ca|gl|eu)\b/.test(l||navigator.language||"es")?"es":"en"})();
+const EN=LANG==="en"?JSON.parse($("en").textContent):null;
+const fill=(text,v)=>{let i=0;return text.replace(/\{\}/g,()=>v[i++])};
+const _=(s,...v)=>{const k=typeof s==="string"?s:s.join("{}");return fill(EN?.panel[k]??k,v)};
+/* lo que manda escrito el simulador (estados, registro, fuentes) llega ya con sus datos dentro */
+const SAID=Object.entries(EN?.simulator||{}).map(([k,v])=>[new RegExp("^"+k.split("{}").map(p=>p.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("(.*?)")+"$"),v]);
+const said=m=>{m=String(m??"");for(const [re,v] of SAID){const x=re.exec(m);if(x)return fill(v,x.slice(1))}return m};
+/* lo que ya está escrito en la página: el texto de cada nodo, y las etiquetas que solo se oyen o salen al pasar el ratón */
+if(EN){const put=x=>x.replace(/\S[\s\S]*\S|\S/,k=>_(k.replace(/\s+/g," ")));
+  document.documentElement.lang="en";document.title=put(document.title);
+  const nodes=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+  while(nodes.nextNode()){const n=nodes.currentNode;if(n.parentElement.tagName!=="SCRIPT")n.nodeValue=put(n.nodeValue)}
+  for(const a of ["aria-label","title"])document.querySelectorAll(`[${a}]`).forEach(e=>e.setAttribute(a,put(e.getAttribute(a))))}
+const LOC=EN?"en-GB":"es-ES",PC=EN?"%":" %";
+window.addEventListener("error",e=>{const b=$("err");if(!b)return;b.style.display="block";b.textContent=_`Error del panel: ${e.message||e.error} · línea ${e.lineno}`});
 const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
 const cssv=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const C={},TC={};
@@ -711,19 +1009,19 @@ const PHONE=matchMedia("(max-width:480px)");
 const FT=(px,w=500)=>`${w} ${PHONE.matches?Math.max(px,11):px}px ${MONO}`;
 
 /* ------------------------------------------------------------ formato */
-const nf=d=>new Intl.NumberFormat("es-ES",{minimumFractionDigits:d,maximumFractionDigits:d,useGrouping:"always"});
+const nf=d=>new Intl.NumberFormat(LOC,{minimumFractionDigits:d,maximumFractionDigits:d,useGrouping:"always"});
 const NF=[0,1,2,3,4,5].map(nf);
 const ok=v=>v!=null&&isFinite(v);
 const usd=(v,d=2)=>!ok(v)?"—":(v<0?"−":"")+"$"+NF[d].format(Math.abs(v));
 const susd=(v,d=2)=>!ok(v)?"—":(v>0?"+":v<0?"−":"")+"$"+NF[d].format(Math.abs(v));
-const pct=(v,d=1)=>!ok(v)?"—":NF[d].format(v*100)+" %";
+const pct=(v,d=1)=>!ok(v)?"—":NF[d].format(v*100)+PC;
 const cents=(v,d=1)=>!ok(v)?"—":NF[d].format(v*100)+"¢";
 const scents=(v,d=1)=>!ok(v)?"—":(v>0?"+":v<0?"−":"")+NF[d].format(Math.abs(v*100))+"¢";
 const px=v=>!ok(v)?"—":(Math.abs(v)>=100?NF[2].format(v):Math.abs(v)>=1?NF[4].format(v):NF[5].format(v));
 const spx=(v,ref)=>{if(!ok(v))return"—";const r=Math.abs(ref??v);return(v>0?"+":v<0?"−":"")+NF[r>=100?2:r>=1?4:5].format(Math.abs(v))};
 const cls=v=>v>0?"g":v<0?"r":"";
-const hms=t=>new Date(t*1000).toLocaleTimeString("es-ES",{hour12:false});
-const TZ=(()=>{try{return new Intl.DateTimeFormat("es-ES",{timeZoneName:"short"}).formatToParts(new Date()).find(p=>p.type==="timeZoneName").value}catch(e){return""}})();
+const hms=t=>new Date(t*1000).toLocaleTimeString(LOC,{hour12:false});
+const TZ=(()=>{try{return new Intl.DateTimeFormat(LOC,{timeZoneName:"short"}).formatToParts(new Date()).find(p=>p.type==="timeZoneName").value}catch(e){return""}})();
 const mmss=s=>{s=Math.max(0,s);return String(Math.floor(s/60)).padStart(2,"0")+":"+String(Math.floor(s%60)).padStart(2,"0")};
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const mkName=st=>`${st.asset||"—"} ${String(st.window||"").toUpperCase()}`;
@@ -804,8 +1102,8 @@ function apply(d){
 }
 
 const lagName=l=>l>=60?NF[0].format(l/60)+" h":l+" min";
-const volp=x=>!ok(x)?"—":NF[3].format(x*100)+" %";
-const sp=x=>!ok(x)?"—":(x>0?"+":x<0?"−":"")+NF[3].format(Math.abs(x*100))+" %";
+const volp=x=>!ok(x)?"—":NF[3].format(x*100)+PC;
+const sp=x=>!ok(x)?"—":(x>0?"+":x<0?"−":"")+NF[3].format(Math.abs(x*100))+PC;
 function longRv(h){let a=0,b=0;for(let i=3;i<h.rv.length;i++){if(!ok(h.rv[i]))continue;a+=h.w[i]*h.rv[i];b+=h.w[i]}return b?a/b:null}
 /* volatilidad por raíz de segundo: la implícita en la P(UP) del modelo si se puede despejar, si no la realizada */
 function rvPS(m){const d=m.series.slice(-240);let ss=0,n=0;for(let i=1;i<d.length;i++){if(d[i][1]==null||d[i-1][1]==null)continue;const dt=Math.max(.05,d[i][0]-d[i-1][0]),r=Math.log(d[i][1]/d[i-1][1]);ss+=r*r/dt;n++}return n>5?Math.sqrt(ss/n):null}
@@ -827,12 +1125,12 @@ function openFills(){return S.fills.filter(f=>S.pending.some(p=>p.slug===f.slug)
 
 /* registro → (mercado, etiqueta, tono, texto) */
 function parseLog(msg){msg=String(msg);let key="",body=msg;const mm=/^\[([^\]]+)\]\s*(.*)$/.exec(msg);if(mm){key=mm[1];body=mm[2]}
-  let tag="info",tone="",text=body,x;
+  let tag="info",tone="",text=said(body),x;
   if((x=/^COMPRA (UP|DOWN) ([\d.,]+) acc @ ([\d.]+) coste \$([\d.,]+) edge ([+-][\d.]+) \((\w+)\)/.exec(body))){
-    const pair=x[6]==="pair_lock";tag=pair?"par":"fill";tone=pair?"y":"c";
-    text=`${x[1]==="UP"?"UP":"DN"} @ ${NF[2].format(+x[3])} · ${usd(num(x[4]),0)} · ${scents(+x[5])}`+(pair?" · cierra par":"")}
-  else if((x=/^LIQUIDADO \S+ (UP|DOWN) .*P&L \$([+-][\d.,]+)/.exec(body))){const v=num(x[2]);tag="payout";tone=v>=0?"g":"r";text=`ganó ${x[1]} · P&L ${susd(v,0)}`}
-  else if(/^nuevo mercado/.test(body)){tag="market";const c=/comisión (\d+)\s*%/.exec(body);text="ventana nueva"+(c?` · fee ${c[1]} %`:"")}
+    const pair=x[6]==="pair_lock";tag=pair?_("par"):"fill";tone=pair?"y":"c";
+    text=`${x[1]==="UP"?"UP":"DN"} @ ${NF[2].format(+x[3])} · ${usd(num(x[4]),0)} · ${scents(+x[5])}`+(pair?_(" · cierra par"):"")}
+  else if((x=/^LIQUIDADO \S+ (UP|DOWN) .*P&L \$([+-][\d.,]+)/.exec(body))){const v=num(x[2]);tag="payout";tone=v>=0?"g":"r";text=_`ganó ${x[1]} · P&L ${susd(v,0)}`}
+  else if(/^nuevo mercado/.test(body)){tag="market";const c=/comisión (\d+)\s*%/.exec(body);text=_("ventana nueva")+(c?` · fee ${c[1]}${PC}`:"")}
   else if(/precio a batir/.test(body)){tag="strike";tone="y"}
   else if(/DEMO/.test(body)){tag="demo";tone="r"}
   else if(/error|no llego|caíd/i.test(body)){tag="risk";tone="r"}
@@ -844,30 +1142,30 @@ function renderHeader(){
   setH("feeds",`<span><i class="dot ${dot(f.binance)}"></i>BIN</span><span><i class="dot ${dot(f.chainlink)}"></i>CL</span><span><i class="dot ${dot(f.polymarket)}"></i>POLY</span>`+(f.books_ws==null?"":`<span><i class="dot ${dot(f.books_ws)}"></i>BOOKS</span>`));
   $("h-demo").hidden=S.mode!=="demo";
   const sts=S.order.map(k=>S.mk.get(k).state);
-  setT("h-assets",`CRIPTO ${[...new Set(sts.map(s=>String(s.window).toUpperCase()))].sort().join(" / ")} · ${[...new Set(sts.map(s=>s.asset))].join(" ")}`);
+  setT("h-assets",`${_("CRIPTO")} ${[...new Set(sts.map(s=>String(s.window).toUpperCase()))].sort().join(" / ")} · ${[...new Set(sts.map(s=>s.asset))].join(" ")}`);
   const st=F0()?.state||{};
   setT("hs-asset",st.asset||"—");setT("hs-src",srcName[st.s_src]||"SPOT");setC("hs-src","src"+(st.s_src&&st.s_src!=="chainlink"?" w":""));
   setT("hs-S",st.S!=null?"$"+px(st.S):"—");
-  setT("hs-fair",cents(st.p_up,1));setT("hs-mid",st.mid_up!=null?cents(st.mid_up,1):st.start?"vacío":"—");
+  setT("hs-fair",cents(st.p_up,1));setT("hs-mid",st.mid_up!=null?cents(st.mid_up,1):st.start?_("vacío"):"—");
   const hb=bestEdge(st),hme=st.min_edge??S.cfg?.min_edge??0;
   setT("hs-edge",hb&&hb[1]!=null?`${hb[0]==="UP"?"UP":"DN"} ${scents(hb[1])}`:"—");setC("hs-edge","val"+(hb&&hb[1]!=null&&hb[1]>=hme?" g":""));
   const a=S.acct;if(a){setT("hs-wr",a.win_rate==null?"—":pct(a.win_rate,1));setC("hs-wr","wrbox"+(a.win_rate!=null&&a.win_rate>=.5?" pos":""))}
   const b=$("banner");
-  if(f.polymarket===false&&f.polymarket_error){b.style.display="block";setH(b,`<b>NO LLEGO A POLYMARKET.</b> Sin order books no se simulan compras. En España puede ser el bloqueo del operador; la alternativa es <code>python -m volstack replay</code> con los books grabados.<br><code>${esc(f.polymarket_error)}</code>`)}
+  if(f.polymarket===false&&f.polymarket_error){b.style.display="block";setH(b,`${_("<b>NO LLEGO A POLYMARKET.</b> Sin order books no se simulan compras. En España puede ser el bloqueo del operador; la alternativa es <code>python -m volstack replay</code> con los books grabados.")}<br><code>${esc(f.polymarket_error)}</code>`)}
   else b.style.display="none";
 }
 let feedKey="";
 function renderFeed(){
   const last=S.log.slice(-12).reverse(),key=(last[0]?.id||0)+"|"+S.mode;if(key===feedKey)return;feedKey=key;
   const items=last.map(l=>{const p=parseLog(l.msg);return `<span class="${p.tone}">${esc((p.key?p.key+" · ":"")+p.text)}</span>`});
-  if(S.mode==="demo")items.unshift('<span class="r">MODO DEMO · DATOS INVENTADOS · NADA DE ESTO ES REAL</span>');
-  if(!items.length)items.push("<span>ESPERANDO EVENTOS</span>");
+  if(S.mode==="demo")items.unshift(`<span class="r">${_("MODO DEMO · DATOS INVENTADOS · NADA DE ESTO ES REAL")}</span>`);
+  if(!items.length)items.push(`<span>${_("ESPERANDO EVENTOS")}</span>`);
   const el=$("feed"),h=items.join("");el.innerHTML=h+h;el.style.setProperty("--dur",Math.max(36,items.length*8)+"s");el.classList.add("run");
 }
 let footDone="";
 function renderFoot(){
   const assets=[...new Set(S.order.map(k=>S.mk.get(k).state.asset))].join(" / ");if(assets===footDone)return;footDone=assets;
-  const items=[assets+" · 5M + 15M UP / DOWN","PRECIO CHAINLINK = EL DE LIQUIDACIÓN","FAIR P = DISTANCIA A K ENTRE VOLATILIDAD","VOLATILIDAD HAR · RV 1 / 5 / 15 MIN","COLAS STUDENT-T","COMISIÓN TAKER DESCONTADA","PAPER · SIN ÓRDENES REALES"].map(s=>`<span>${esc(s)}</span>`).join("");
+  const items=[assets+" · 5M + 15M UP / DOWN",_("PRECIO CHAINLINK = EL DE LIQUIDACIÓN"),_("FAIR P = DISTANCIA A K ENTRE VOLATILIDAD"),_("VOLATILIDAD HAR · RV 1 / 5 / 15 MIN"),_("COLAS STUDENT-T"),_("COMISIÓN TAKER DESCONTADA"),_("PAPER · SIN ÓRDENES REALES")].map(s=>`<span>${esc(s)}</span>`).join("");
   const el=$("foot");el.innerHTML=items+items;el.style.setProperty("--dur","70s");el.classList.add("run");
 }
 function setFocus(k){if(!S.mk.has(k))return;S.focus=k;renderAll()}
@@ -878,12 +1176,12 @@ function renderMks(){ensureMks();
     const d=st.S!=null&&st.K!=null?st.S-st.K:null,be=bestEdge(st),me=st.min_edge??0;
     setH(b.children[0],`${esc(st.asset)}<small>${esc(String(st.window).toUpperCase())}</small> <span class="${cls(d)}">${d==null?"":(d>=0?"▲":"▼")+"<em> "+spx(d,st.S)+"</em>"}</span>`);
     setH(b.children[2],`<span>P <b>${st.p_up!=null?NF[1].format(st.p_up*100):"—"}</b> · MKT <b class="c">${st.mid_up!=null?NF[1].format(st.mid_up*100):"—"}</b></span><span>EDGE <b class="${be&&be[1]>=me?"g":""}">${be&&be[1]!=null?(be[0]==="UP"?"▲":"▼")+scents(be[1]):"—"}</b></span>`);
-    const s=b.children[3];setT(s,st.tradeable?"● operando":"◌ "+(st.status||"…"));setC(s,"s "+(st.tradeable?"on":"wait"));s.title=st.status||""})}
+    const s=b.children[3];setT(s,st.tradeable?"● "+_("operando"):"◌ "+(said(st.status)||"…"));setC(s,"s "+(st.tradeable?"on":"wait"));s.title=said(st.status)})}
 function tickClocks(){
   const now=Date.now()/1000+S.off;
   S.order.forEach(k=>{const st=S.mk.get(k).state,b=$("mk-"+k);if(!b||!st.end)return;const left=st.end-now,t=b.children[1];setT(t,mmss(left));setC(t,"t"+(left<60?" hot":""))});
   setT("clock",hms(now)+(TZ?" "+TZ:""));
-  setT("tor-spin",`SPIN ${NF[1].format(((TOR.spin*180/Math.PI)%360+360)%360)}° · EJE FIJO`);
+  setT("tor-spin",`SPIN ${NF[1].format(((TOR.spin*180/Math.PI)%360+360)%360)}° · ${_("EJE FIJO")}`);
 }
 
 /* ---------------------------------------------------------------- cuenta */
@@ -894,15 +1192,15 @@ function runTweens(now){tw.forEach((t,el)=>{if(t.cur===t.to)return;const k=Math.
 function renderWallet(){
   const a=S.acct;if(!a)return;const demo=S.mode==="demo";
   const el=$("w-pnl");tween(el,a.pnl,v=>susd(v));setC(el,"big"+(a.pnl<0?" neg":""));
-  const fs=fillStats();setT("w-avg",fs.n?`▲ MEDIA ${usd(fs.avg)} · MEDIANA ${usd(fs.med)}`:"▲ SIN COMPRAS TODAVÍA");
+  const fs=fillStats();setT("w-avg",fs.n?_`▲ MEDIA ${usd(fs.avg)} · MEDIANA ${usd(fs.med)}`:_("▲ SIN COMPRAS TODAVÍA"));
   setT("w-rate",NF[1].format(a.markets_per_hour||0));setT("w-wr",a.win_rate==null?"—":pct(a.win_rate,1));setC("w-wr","val "+(a.win_rate==null?"":a.win_rate>=.5?"g":"r"));
   setT("w-open",usd(a.equity-a.cash,0));setT("w-eq",usd(a.equity));setT("w-cash",usd(a.cash,0));
   const iv=inv();setT("w-ratio",iv.ratio==null?"—":pct(iv.ratio,2));
-  setT("w-hedged",!iv.gross?"sin posición":iv.ratio>0?"cubierto":"direccional");setC("w-hedged","tag"+(iv.gross&&iv.ratio>0?" g":""));
+  setT("w-hedged",!iv.gross?_("sin posición"):iv.ratio>0?_("cubierto"):_("direccional"));setC("w-hedged","tag"+(iv.gross&&iv.ratio>0?" g":""));
   setH("w-edge",`${susd(a.expected_edge)} <span class="m">→</span> <span class="${cls(a.realized_pnl)}">${susd(a.realized_pnl)}</span>`);
   setT("w-mode",demo?"DEMO":"PAPER");setC("w-mode","pill"+(demo?" demo":""));
-  setT("w-id",demo?"modo demo · datos inventados":"runs/account.json · dinero ficticio");
-  setT("w-status",S.connected?"Activa":"Sin conexión");setC("w-status","ps"+(S.connected?" g":""));
+  setT("w-id",demo?_("modo demo · datos inventados"):_("runs/account.json · dinero ficticio"));
+  setT("w-status",S.connected?_("Activa"):_("Sin conexión"));setC("w-status","ps"+(S.connected?" g":""));
 }
 
 /* ------------------------------------------- curva de asks: orden simulada */
@@ -926,59 +1224,59 @@ function candles(m){const st=m.state;if(!st.start)return[];const b=(st.end-st.st
 function renderFocus(){
   const m=F0();if(!m)return;const st=m.state,p=m.position||{},me=st.min_edge??S.cfg?.min_edge??0;
   const gap=st.p_up!=null&&st.mid_up!=null?st.p_up-st.mid_up:null;
-  setT("opps-status",`${mkName(st)} · modelo − mercado ${gap==null?"—":scents(gap)}`);
+  setT("opps-status",`${mkName(st)} · ${_("modelo − mercado")} ${gap==null?"—":scents(gap)}`);
   setT("z-up",scents(st.edge_up));setC("z-up","val"+(st.edge_up!=null&&st.edge_up>=me?" g":""));
   setT("z-dn",scents(st.edge_dn));setC("z-dn","val"+(st.edge_dn!=null&&st.edge_dn>=me?" g":""));
   setT("z-thr",cents(me));
   const tw_=st.tau_window,left=st.end?st.end-S.now:null,inTau=tw_&&left!=null?left>=tw_[0]&&left<=tw_[1]:null;
-  setH("z-state",(st.tradeable?'<span class="g">operando</span>':`<span class="y">${esc(st.status||"en pausa")}</span>`)+(tw_?`<br>entra con ${mmss(tw_[0])}–${mmss(Math.min(tw_[1],5999))} ${inTau?'<span class="g">· dentro</span>':"· fuera"}`:""));
+  setH("z-state",(st.tradeable?`<span class="g">${_("operando")}</span>`:`<span class="y">${esc(said(st.status)||_("en pausa"))}</span>`)+(tw_?`<br>${_`entra con ${mmss(tw_[0])}–${mmss(Math.min(tw_[1],5999))}`} ${inTau?`<span class="g">${_("· dentro")}</span>`:_("· fuera")}`:""));
   // curva de asks
   const a=askSim(m);
-  if(!a){setT("ask-name",mkName(st));setT("ask-tag","sin libro");setC("ask-tag","tag");setT("ask-px","—");setT("ask-status",mkName(st));setT("ask-l1","");setH("ask-f","")}
+  if(!a){setT("ask-name",mkName(st));setT("ask-tag",_("sin libro"));setC("ask-tag","tag");setT("ask-px","—");setT("ask-status",mkName(st));setT("ask-l1","");setH("ask-f","")}
   else{const go=!a.empty&&a.bestEdge>=a.me&&st.tradeable;
-    setT("ask-name",`${mkName(st)} ${a.side}`);setT("ask-tag",go?"compraría":"espera");setC("ask-tag","tag"+(go?" g":" r"));
-    setT("ask-px",a.empty?"—":cents(a.best));setT("ask-status",`${mkName(st)} ${a.side} · ${a.empty?"vacío":cents(a.best)}`);
-    setT("ask-l1",a.empty?"LIBRO VACÍO: NO HAY ASKS":`FAIR ${NF[2].format(a.fair)} VS ASK ${NF[2].format(a.best)} → EDGE NETO ${scents(a.bestEdge)} · UMBRAL ${cents(a.me)} → ${a.bestEdge>=a.me?"COMPRA "+a.side:"NO ENTRA"}`);
+    setT("ask-name",`${mkName(st)} ${a.side}`);setT("ask-tag",go?_("compraría"):_("espera"));setC("ask-tag","tag"+(go?" g":" r"));
+    setT("ask-px",a.empty?"—":cents(a.best));setT("ask-status",`${mkName(st)} ${a.side} · ${a.empty?_("vacío"):cents(a.best)}`);
+    setT("ask-l1",a.empty?_("LIBRO VACÍO: NO HAY ASKS"):_`FAIR ${NF[2].format(a.fair)} VS ASK ${NF[2].format(a.best)} → EDGE NETO ${scents(a.bestEdge)} · UMBRAL ${cents(a.me)} → ${a.bestEdge>=a.me?_("COMPRA")+" "+a.side:_("NO ENTRA")}`);
     setC("ask-l1","askl "+(a.empty?"m":a.bestEdge>=a.me?"y":"m"));
-    setH("ask-f",a.empty?"":a.sh?`ORDEN DEL TOPE <b>${usd(a.budget,0)}</b> → <b class="g">${NF[0].format(a.sh)} ACC</b> · MEDIO <b>${cents(a.avg)}</b> · EDGE MEDIO <b class="g">${scents(a.edge)}</b><br>SI GANA <b class="g">+${pct(a.ret,1)}</b> · HASTA EL LÍMITE HAY <b>${usd(a.avail,0)}</b> (${NF[0].format(a.availSh)} ACC)`
-      :`EL MEJOR ASK (<b>${cents(a.best)}</b>) SUPERA EL LÍMITE DE COMPRA (<b>${cents(a.lim)}</b>)<br><b>${a.lv.length}</b> NIVELES · <b>${usd(a.total,0)}</b> EN EL LIBRO (${NF[0].format(a.totalSh)} ACC)`)}
+    setH("ask-f",a.empty?"":a.sh?`${_("ORDEN DEL TOPE")} <b>${usd(a.budget,0)}</b> → <b class="g">${_`${NF[0].format(a.sh)} ACC`}</b> · ${_("MEDIO")} <b>${cents(a.avg)}</b> · ${_("EDGE MEDIO")} <b class="g">${scents(a.edge)}</b><br>${_("SI GANA")} <b class="g">+${pct(a.ret,1)}</b> · ${_("HASTA EL LÍMITE HAY")} <b>${usd(a.avail,0)}</b> (${_`${NF[0].format(a.availSh)} ACC`})`
+      :`${_`EL MEJOR ASK (${`<b>${cents(a.best)}</b>`}) SUPERA EL LÍMITE DE COMPRA (${`<b>${cents(a.lim)}</b>`})`}<br><b>${a.lv.length}</b> ${_("NIVELES")} · <b>${usd(a.total,0)}</b> ${_("EN EL LIBRO")} (${_`${NF[0].format(a.totalSh)} ACC`})`)}
   // payoff
   const has=(p.spent||0)>0;
   setT("pay-up",has?susd(p.pnl_if_up):"—");setC("pay-up","val "+(has?cls(p.pnl_if_up):""));
   setT("pay-dn",has?susd(p.pnl_if_down):"—");setC("pay-dn","val "+(has?cls(p.pnl_if_down):""));
   const mn=has?Math.min(p.pnl_if_up,p.pnl_if_down):null;setT("pay-min",has?susd(mn):"—");setC("pay-min","val "+(has?cls(mn):""));
   setT("pay-ev",has?susd(p.value):"—");setC("pay-ev","val "+(has?cls(p.value):""));
-  setT("pay-cap",has?`${mkName(st)} · UP ${NF[1].format(p.up||0)} @ ${cents(p.up_avg)} · DOWN ${NF[1].format(p.dn||0)} @ ${cents(p.dn_avg)} · pares ${NF[1].format(p.matched||0)}`:`${mkName(st)} · sin posición en esta ventana`);
-  setT("pay-status",has?((p.matched||0)>0?"Con pares":"Direccional"):"Sin posición");setC("pay-status","ps "+(has?"g":"m"));
+  setT("pay-cap",has?`${mkName(st)} · UP ${NF[1].format(p.up||0)} @ ${cents(p.up_avg)} · DOWN ${NF[1].format(p.dn||0)} @ ${cents(p.dn_avg)} · ${_("pares")} ${NF[1].format(p.matched||0)}`:`${mkName(st)} · ${_("sin posición en esta ventana")}`);
+  setT("pay-status",has?((p.matched||0)>0?_("Con pares"):_("Direccional")):_("Sin posición"));setC("pay-status","ps "+(has?"g":"m"));
   // métricas
   const cd=candles(m),lc=cd[cd.length-1];
-  setH("q-ohlc",lc?`<b>${esc(st.asset)}/USD · ${esc(String(st.window).toUpperCase())}</b> O ${px(cd[0].o)} H ${px(Math.max(...cd.map(c=>c.h)))} L ${px(Math.min(...cd.map(c=>c.l)))} C ${px(lc.c)}`:`<b>${esc(st.asset||"")}</b> esperando precio`);
+  setH("q-ohlc",lc?`<b>${esc(st.asset)}/USD · ${esc(String(st.window).toUpperCase())}</b> O ${px(cd[0].o)} H ${px(Math.max(...cd.map(c=>c.h)))} L ${px(Math.min(...cd.map(c=>c.l)))} C ${px(lc.c)}`:`<b>${esc(st.asset||"")}</b> ${_("esperando precio")}`);
   setT("q-status",st.end?`${mkName(st)} #${slugId(st.slug)} · T−${Math.max(0,Math.round(st.end-S.now))}S`:mkName(st));
-  if(st.start){const [sp,imp]=sigPS(m),rv=rvPS(m);setT("q-sig",imp?NF[3].format(sp*Math.sqrt(300)*100)+" %":"—");setT("q-rv",rv==null?"—":NF[3].format(rv*Math.sqrt(300)*100)+" %")}
+  if(st.start){const [sp,imp]=sigPS(m),rv=rvPS(m);setT("q-sig",imp?NF[3].format(sp*Math.sqrt(300)*100)+PC:"—");setT("q-rv",rv==null?"—":NF[3].format(rv*Math.sqrt(300)*100)+PC)}
   setT("q-buys",String(S.fills.filter(f=>S.now-f.ts<=60).length));
   // retrato de fase: inventario agregado
   const iv=inv();
-  setH("ph-net",iv.gross?`<span class="${iv.net>=0?"g":"r"}">${iv.net>=0?"UP":"DOWN"}</span> ${usd(Math.abs(iv.net))}`:"sin posiciones");
+  setH("ph-net",iv.gross?`<span class="${iv.net>=0?"g":"r"}">${iv.net>=0?"UP":"DOWN"}</span> ${usd(Math.abs(iv.net))}`:_("sin posiciones"));
   setT("ph-max",iv.maxRes?`${iv.maxRes.name} ${usd(iv.maxRes.res,0)} ${iv.maxRes.side}`:"—");
   setT("ph-rem",iv.ratio==null?"—":pct(1-iv.ratio,2));setT("ph-ratio",iv.ratio==null?"—":pct(iv.ratio,2));setT("ph-pair",iv.pair==null?"—":"$"+NF[4].format(iv.pair));
   // toro
   const acc=S.acct||{},fsn=fillStats();
-  setT("tor-status",`compras ${NF[0].format((acc.fills||0)+openFills())} · cierres de par ${fsn.pairs} · mercados ${NF[0].format(acc.markets||0)}`);
+  setT("tor-status",_`compras ${NF[0].format((acc.fills||0)+openFills())} · cierres de par ${fsn.pairs} · mercados ${NF[0].format(acc.markets||0)}`);
   let best=null;S.order.forEach(k=>{const s2=S.mk.get(k).state,b=bestEdge(s2);if(b&&b[1]!=null&&(!best||b[1]>best.e))best={st:s2,side:b[0],e:b[1]}});
   const sc=$("tor-scan");
   if(best){const s2=best.st,fair=best.side==="UP"?s2.p_up:1-s2.p_up,ask=best.side==="UP"?s2.ask_up:s2.ask_dn;sc.hidden=false;
     setH(sc,`<em>[FAIR-P SCAN · ${esc(mkName(s2))}]</em><br>${best.side} FAIR ${NF[2].format(fair)} ${fair>ask?"&gt;":"&lt;"} ASK ${ask!=null?NF[2].format(ask):"—"} (${scents(best.e)})`)}else sc.hidden=true;
   const sg=$("tor-sig");
-  if(st.start){const b=bestEdge(st),verdict=!st.tradeable?"EN PAUSA":b&&b[1]>=me?"ENTRA":"ESPERA";sg.hidden=false;
-    setH(sg,`<b>SEÑAL #${esc(slugId(st.slug))} | ${esc(mkName(st))} | ${b&&b[1]!=null?b[0]+" "+scents(b[1]):"SIN LIBRO"} | T−${Math.max(0,Math.round(st.end-S.now))}S</b><br>INVENTARIO UP ${NF[0].format(p.up||0)} · DN ${NF[0].format(p.dn||0)} | PARES ${NF[0].format(p.matched||0)} | ${verdict}`)}else sg.hidden=true;
-  if(TOR.count)setT("tor-count",`${TOR.count[0]} hebras · ${NF[0].format(TOR.count[1])} nodos · ${TOR.count[2]} operaciones`);
+  if(st.start){const b=bestEdge(st),verdict=!st.tradeable?_("EN PAUSA"):b&&b[1]>=me?_("ENTRA"):_("ESPERA");sg.hidden=false;
+    setH(sg,`<b>${_("SEÑAL")} #${esc(slugId(st.slug))} | ${esc(mkName(st))} | ${b&&b[1]!=null?b[0]+" "+scents(b[1]):_("SIN LIBRO")} | T−${Math.max(0,Math.round(st.end-S.now))}S</b><br>${_("INVENTARIO")} UP ${NF[0].format(p.up||0)} · DN ${NF[0].format(p.dn||0)} | ${_("PARES")} ${NF[0].format(p.matched||0)} | ${verdict}`)}else sg.hidden=true;
+  if(TOR.count)setT("tor-count",_`${TOR.count[0]} hebras · ${NF[0].format(TOR.count[1])} nodos · ${TOR.count[2]} operaciones`);
 }
 
 /* ------------------------------------------------- modelo vs libro (canvas) */
 const HOV={opps:null,candle:null};
 function drawOpps(){
   const f=fit($("c-opps"));if(!f)return;const [ctx,w,h]=f,m=F0(),tip=$("tip-opps");
-  if(!m||!m.state.start){none(ctx,w,h,"ESPERANDO MERCADO");tip.style.display="none";return}
+  if(!m||!m.state.start){none(ctx,w,h,_("ESPERANDO MERCADO"));tip.style.display="none";return}
   const st=m.state,me=st.min_edge??S.cfg?.min_edge??0,g={l:44,r:8,t:8,b:18};
   const span=Math.min(240,st.end-st.start),t1=Math.min(S.now,st.end),t0=Math.max(st.start,t1-span),ser=m.series.filter(p=>p[0]>=t0);
   const gp=p=>p[3]==null?null:p[2]-p[3],gnow=st.p_up!=null&&st.mid_up!=null?st.p_up-st.mid_up:null;
@@ -987,8 +1285,8 @@ function drawOpps(){
   if(U!=null)hi=Math.max(hi,U*1.5);if(D!=null)lo=Math.min(lo,D*1.5);lo=Math.max(lo,-.6);hi=Math.min(hi,.6);const pad=(hi-lo)*.05;lo-=pad;hi+=pad;
   const X=t=>g.l+(t-t0)/span*(w-g.l-g.r),Y=v=>g.t+(1-(Math.max(lo,Math.min(hi,v))-lo)/(hi-lo))*(h-g.t-g.b),pw=w-g.l-g.r,bot=h-g.b;
   const bg=ctx.createLinearGradient(0,g.t,0,bot);bg.addColorStop(0,`rgba(${TC.plot},.20)`);bg.addColorStop(1,`rgba(${TC.plot},.05)`);ctx.fillStyle=bg;ctx.fillRect(g.l,g.t,pw,bot-g.t);
-  if(U!=null&&U<hi){ctx.fillStyle=rgba(C.g,.13);ctx.fillRect(g.l,g.t,pw,Y(U)-g.t);L(ctx,g.l,Y(U),w-g.r,Y(U),C.g,1.2,[6,4]);T(ctx,"ZONA UP · COMPRA UP",g.l+6,g.t+12,C.g,FT(9.5,800));T(ctx,scents(U),g.l-5,Y(U)+3,C.g,FT(9.5,700),"right")}
-  if(D!=null&&D>lo){ctx.fillStyle=rgba(C.r,.13);ctx.fillRect(g.l,Y(D),pw,bot-Y(D));L(ctx,g.l,Y(D),w-g.r,Y(D),C.r,1.2,[6,4]);T(ctx,"ZONA DOWN · COMPRA DOWN",g.l+6,bot-5,C.r,FT(9.5,800));T(ctx,scents(D),g.l-5,Y(D)+3,C.r,FT(9.5,700),"right")}
+  if(U!=null&&U<hi){ctx.fillStyle=rgba(C.g,.13);ctx.fillRect(g.l,g.t,pw,Y(U)-g.t);L(ctx,g.l,Y(U),w-g.r,Y(U),C.g,1.2,[6,4]);T(ctx,_("ZONA UP · COMPRA UP"),g.l+6,g.t+12,C.g,FT(9.5,800));T(ctx,scents(U),g.l-5,Y(U)+3,C.g,FT(9.5,700),"right")}
+  if(D!=null&&D>lo){ctx.fillStyle=rgba(C.r,.13);ctx.fillRect(g.l,Y(D),pw,bot-Y(D));L(ctx,g.l,Y(D),w-g.r,Y(D),C.r,1.2,[6,4]);T(ctx,_("ZONA DOWN · COMPRA DOWN"),g.l+6,bot-5,C.r,FT(9.5,800));T(ctx,scents(D),g.l-5,Y(D)+3,C.r,FT(9.5,700),"right")}
   L(ctx,g.l,Y(0),w-g.r,Y(0),rgba(C.tx,.45));T(ctx,"0",g.l-5,Y(0)+3,C.tx2,FT(9.5),"right");
   const pts=ser.filter(p=>gp(p)!=null);
   if(pts.length>1){
@@ -998,18 +1296,18 @@ function drawOpps(){
     for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i];if(b[0]-a[0]>4)continue;
       ctx.strokeStyle=b[4]!=null&&b[4]>=me?C.g:b[5]!=null&&b[5]>=me?C.r:C.c;ctx.beginPath();ctx.moveTo(X(a[0]),Y(gp(a)));ctx.lineTo(X(b[0]),Y(gp(b)));ctx.stroke()}
     const e=pts[pts.length-1];ctx.fillStyle=C.tx;ctx.beginPath();ctx.arc(X(e[0]),Y(gp(e)),3,0,7);ctx.fill();
-  }else T(ctx,st.mid_up==null?"LIBRO VACÍO: SIN PRECIO DE MERCADO":"ESPERANDO DATOS",g.l+pw/2,(g.t+bot)/2,C.tx3,FT(10,700),"center");
-  T(ctx,`− ${Math.round(span)} S`,g.l,h-4,C.tx3,FT(9.5));if(X(t1)>g.l+100)T(ctx,"AHORA",X(t1),h-4,C.tx2,FT(9.5),"right");
+  }else T(ctx,st.mid_up==null?_("LIBRO VACÍO: SIN PRECIO DE MERCADO"):_("ESPERANDO DATOS"),g.l+pw/2,(g.t+bot)/2,C.tx3,FT(10,700),"center");
+  T(ctx,`− ${Math.round(span)} S`,g.l,h-4,C.tx3,FT(9.5));if(X(t1)>g.l+100)T(ctx,_("AHORA"),X(t1),h-4,C.tx2,FT(9.5),"right");
   const hv=HOV.opps;
   if(hv&&pts.length){const t=t0+(hv.x-g.l)/pw*span;let b=pts[0];for(const p of pts)if(Math.abs(p[0]-t)<Math.abs(b[0]-t))b=p;const x=X(b[0]);
     L(ctx,x,g.t,x,bot,C.tx3,1,[2,3]);ctx.fillStyle=C.tx;ctx.beginPath();ctx.arc(x,Y(gp(b)),3.5,0,7);ctx.fill();
-    tip.innerHTML=`<b>${hms(b[0])}</b> · quedaban ${mmss(st.end-b[0])}<br>modelo <b>${pct(b[2])}</b> · mercado <b class="c">${pct(b[3])}</b><br>modelo − mercado <b>${scents(gp(b))}</b><br>edge neto UP <b class="${b[4]>=me?"g":""}">${scents(b[4])}</b> · DOWN <b class="${b[5]>=me?"g":""}">${scents(b[5])}</b>`;
+    tip.innerHTML=`<b>${hms(b[0])}</b> · ${_`quedaban ${mmss(st.end-b[0])}`}<br>${_("modelo")} <b>${pct(b[2])}</b> · ${_("mercado")} <b class="c">${pct(b[3])}</b><br>${_("modelo − mercado")} <b>${scents(gp(b))}</b><br>${_("edge neto")} UP <b class="${b[4]>=me?"g":""}">${scents(b[4])}</b> · DOWN <b class="${b[5]>=me?"g":""}">${scents(b[5])}</b>`;
     tip.style.display="block";const twd=tip.offsetWidth;tip.style.left=Math.max(0,hv.x+14+twd>w?hv.x-14-twd:hv.x+14)+"px";tip.style.top=Math.max(0,hv.y-30)+"px"}
   else tip.style.display="none";
 }
 function drawAsk(){
   const f=fit($("c-ask"));if(!f)return;const [ctx,w,h]=f,m=F0(),a=m?askSim(m):null;
-  if(!a||a.empty){none(ctx,w,h,a?"LIBRO VACÍO":"ESPERANDO LIBRO");return}
+  if(!a||a.empty){none(ctx,w,h,a?_("LIBRO VACÍO"):_("ESPERANDO LIBRO"));return}
   const g={l:36,r:10,t:12,b:16},lv=a.lv,pmax=lv[lv.length-1].p,pmin=lv[0].p;
   let lo=Math.min(pmin,a.lim,a.fair)-.02,hi=Math.max(pmax,a.fair)+.02;lo=Math.max(0,lo);hi=Math.min(1,hi);
   const X=v=>g.l+v/a.total*(w-g.l-g.r),Y=p=>g.t+(1-(Math.max(lo,Math.min(hi,p))-lo)/(hi-lo))*(h-g.t-g.b),bot=h-g.b;
@@ -1018,13 +1316,13 @@ function drawAsk(){
   if(a.cost>0){ctx.fillStyle=rgba(C.g,.30);for(const l of lv){if(l.x0>=a.cost)break;ctx.fillRect(X(l.x0),Y(l.p),X(Math.min(l.x1,a.cost))-X(l.x0),bot-Y(l.p))}}
   const st=[];lv.forEach(l=>{st.push([X(l.x0),Y(l.p)]);st.push([X(l.x1),Y(l.p)])});P(ctx,st,C.c,2);
   L(ctx,g.l,Y(a.fair),w-g.r,Y(a.fair),C.tx,1.2,[5,4]);T(ctx,`FAIR ${cents(a.fair)}`,w-g.r-2,Y(a.fair)-4,C.tx,FT(9.5,700),"right");
-  if(a.lim>lo){L(ctx,g.l,Y(a.lim),w-g.r,Y(a.lim),C.y,1.2,[5,4]);T(ctx,`LÍMITE ${cents(a.lim)} (FAIR − UMBRAL − COMISIÓN)`,g.l+4,Y(a.lim)+11,C.y,FT(9.5,700))}
+  if(a.lim>lo){L(ctx,g.l,Y(a.lim),w-g.r,Y(a.lim),C.y,1.2,[5,4]);T(ctx,_`LÍMITE ${cents(a.lim)} (FAIR − UMBRAL − COMISIÓN)`,g.l+4,Y(a.lim)+11,C.y,FT(9.5,700))}
   if(a.cost>0){let lp=lv[0].p;for(const l of lv){if(l.x0<a.cost)lp=l.p}const x=X(a.cost),y=Y(lp);L(ctx,x,g.t,x,bot,C.y,1,[3,3]);
-    ctx.fillStyle=C.tx;ctx.beginPath();ctx.arc(x,y,4,0,7);ctx.fill();T(ctx,`CAE AQUÍ · ${usd(a.cost,0)}`,x+7>w-110?x-7:x+7,y-7,C.y,FT(9.5,800),x+7>w-110?"right":"left")}
-  T(ctx,"$0",g.l,h-3,C.tx3,FT(9.5));T(ctx,`COMPRA ACUMULADA → ${usd(a.total,0)}`,w-g.r,h-3,C.tx3,FT(9.5),"right");
+    ctx.fillStyle=C.tx;ctx.beginPath();ctx.arc(x,y,4,0,7);ctx.fill();const rt=x+7>w-120,yf=Y(a.fair)-4;T(ctx,_`CAE AQUÍ · ${usd(a.cost,0)}`,rt?x-7:x+7,rt&&Math.abs(yf-g.t-8)<12?yf+20:g.t+8,C.y,FT(9.5,800),rt?"right":"left")}
+  T(ctx,"$0",g.l,h-3,C.tx3,FT(9.5));T(ctx,_`COMPRA ACUMULADA → ${usd(a.total,0)}`,w-g.r,h-3,C.tx3,FT(9.5),"right");
 }
 function drawPayoff(){
-  const f=fit($("c-pay"));if(!f)return;const [ctx,w,h]=f,m=F0();if(!m||!m.state.start){none(ctx,w,h,"ESPERANDO MERCADO");return}
+  const f=fit($("c-pay"));if(!f)return;const [ctx,w,h]=f,m=F0();if(!m||!m.state.start){none(ctx,w,h,_("ESPERANDO MERCADO"));return}
   const st=m.state,p=m.position||{},has=(p.spent||0)>0,pu=has?p.pnl_if_up:0,pd=has?p.pnl_if_down:0;
   const g={l:6,r:6,t:14,b:16},x0=g.l,x1=w-g.r,xk=(x0+x1)/2,mx=Math.max(1,Math.abs(pu),Math.abs(pd))*1.22,Y=v=>g.t+(1-(v+mx)/(2*mx))*(h-g.t-g.b),y0=Y(0);
   ctx.fillStyle=`rgba(${TC.plot},.08)`;ctx.fillRect(x0,g.t,x1-x0,h-g.t-g.b);
@@ -1037,8 +1335,8 @@ function drawPayoff(){
   const blk=(xa,xb,v)=>{const col=v>=0?C.g:C.r;ctx.fillStyle=rgba(col,.22);ctx.fillRect(xa,Math.min(y0,Y(v)),xb-xa,Math.abs(Y(v)-y0));L(ctx,xa,Y(v),xb,Y(v),col,2)};
   if(has){blk(x0,xk,pd);blk(xk,x1,pu);L(ctx,xk,Y(pd),xk,Y(pu),C.tx,1.5)}
   L(ctx,x0,y0,x1,y0,rgba(C.tx,.5));L(ctx,xk,g.t,xk,h-g.b,C.y,1.2,[5,4]);T(ctx,"K",xk+4,h-g.b-3,C.y,FT(9.5,800));
-  T(ctx,"← GANA DOWN",x0+2,h-4,C.r,FT(9.5,700));T(ctx,"GANA UP →",x1-2,h-4,C.g,FT(9.5,700),"right");
-  if(!has)T(ctx,"SIN POSICIÓN",x0+5,g.t+11,C.tx3,FT(9.5,700));
+  T(ctx,_("← GANA DOWN"),x0+2,h-4,C.r,FT(9.5,700));T(ctx,_("GANA UP →"),x1-2,h-4,C.g,FT(9.5,700),"right");
+  if(!has)T(ctx,_("SIN POSICIÓN"),x0+5,g.t+11,C.tx3,FT(9.5,700));
 }
 function drawPhase(){
   const f=fit($("c-phase"));if(!f)return;const [ctx,w,h]=f,x0=16,x1=w-12,yc=h/2,YM=3.2;
@@ -1049,7 +1347,7 @@ function drawPhase(){
   A(ctx,curve(zo,1).concat(curve(zo,-1).reverse()),gr);
   [[t4inv(.75),C.y,1.7],[t4inv(.90),C.y,1.7],[zo,C.v,1.3]].forEach(([z,col,lw])=>{P(ctx,curve(z,1),rgba(col,.92),lw,[8,6]);P(ctx,curve(z,-1),rgba(col,.92),lw,[8,6])});
   L(ctx,x0,yc,x1,yc,C.tx,2);
-  T(ctx,"↑ S > K · UP",8,15,C.tx2,FT(10.5));T(ctx,"↓ S < K · DOWN",8,h-7,C.tx2,FT(10.5));T(ctx,"CIERRE →",w-8,15,C.tx3,FT(9.5),"right");T(ctx,"APERTURA",x0+3,yc+13,C.tx3,FT(9));
+  T(ctx,"↑ S > K · UP",8,15,C.tx2,FT(10.5));T(ctx,"↓ S < K · DOWN",8,h-7,C.tx2,FT(10.5));T(ctx,_("CIERRE →"),w-8,15,C.tx3,FT(9.5),"right");T(ctx,_("APERTURA"),x0+3,yc+13,C.tx3,FT(9));
   const labs=[];
   S.order.forEach(k=>{const m=S.mk.get(k),st=m.state;if(!st.start||st.K==null||m.series.length<2)return;const W=st.end-st.start,sg=sigPS(m)[0]*Math.sqrt(W);if(!(sg>0))return;
     const pts=decim(m.series.filter(p=>p[1]!=null),90).map(p=>[X(Math.max(0,Math.min(1,(p[0]-st.start)/W))),Y(Math.log(p[1]/st.K)/sg)]);if(!pts.length)return;
@@ -1059,19 +1357,19 @@ function drawPhase(){
     labs.push({x:hd[0],y:hd[1],s:shortKey(k),fc:k===S.focus})});
   labs.sort((a,b)=>a.y-b.y);let last=-99;
   labs.forEach(l=>{let ly=l.y-7;if(ly-last<12)ly=last+12;last=ly;const right=l.x>w-78;T(ctx,l.s,right?l.x-12:l.x+12,ly+3,l.fc?C.tx:C.tx2,FT(10.5,l.fc?800:500),right?"right":"left")});
-  if(!labs.length)none(ctx,w,h,"ESPERANDO PRECIO Y K");
+  if(!labs.length)T(ctx,_("ESPERANDO PRECIO Y K"),w-8,h-7,C.tx2,FT(9.5,700),"right");
 }
 
 /* ---------------------------------------- núcleo: entradas del modelo */
 const SEEDC=["y","o","pk","v","c","g","ac","tx2"];
 function seedDefs(m){const st=m.state,ser=m.series,K=st.K,H=m.hist||{},d=[];
-  d.push({k:"dk",n:"Δ a K",v:st.S!=null&&K!=null?sp((st.S-K)/K):"—",s:K!=null?ser.filter(p=>p[1]!=null).map(p=>(p[1]-K)/K):[]});
-  d.push({k:"tau",n:"Reloj",v:st.end?mmss(st.end-S.now):"—",s:st.end?ser.map(p=>st.end-p[0]):[]});
+  d.push({k:"dk",n:_("Δ a K"),v:st.S!=null&&K!=null?sp((st.S-K)/K):"—",s:K!=null?ser.filter(p=>p[1]!=null).map(p=>(p[1]-K)/K):[]});
+  d.push({k:"tau",n:_("Reloj"),v:st.end?mmss(st.end-S.now):"—",s:st.end?ser.map(p=>st.end-p[0]):[]});
   const h=st.har;
   if(h&&h.rv){for(let i=0;i<Math.min(3,h.lags.length);i++)d.push({k:"rv"+i,n:"RV "+lagName(h.lags[i]),v:volp(h.rv[i]),s:H["rv"+i]||[]});
     if(h.lags.length>3)d.push({k:"rvL",n:`RV ${lagName(h.lags[3])} – ${lagName(h.lags[h.lags.length-1])}`,v:volp(longRv(h)),s:H.rvL||[]})}
-  d.push({k:"sig",n:'<span class="lc">σ</span> al cierre',v:volp(st.sig),s:H.sig||[]});
-  d.push({k:"mid",n:"Libro · mid",v:cents(st.mid_up),s:ser.filter(p=>p[3]!=null).map(p=>p[3])});
+  d.push({k:"sig",n:`<span class="lc">σ</span> ${_("al cierre")}`,v:volp(st.sig),s:H.sig||[]});
+  d.push({k:"mid",n:_("Libro · mid"),v:cents(st.mid_up),s:ser.filter(p=>p[3]!=null).map(p=>p[3])});
   return d}
 function spark(cv,arr,col){const f=fit(cv);if(!f)return;const [ctx,w,h]=f,s=arr.length>160?decim(arr,160):arr;
   if(s.length<2){L(ctx,0,h/2,w,h/2,rgba(C.tx3,.4),1,[2,4]);return}
@@ -1099,18 +1397,18 @@ function renderModel(){
   setT("md-mk",mkName(st));setT("md-dk",has?sp((st.S-st.K)/st.K):"—");setT("md-sig",volp(st.sig));setT("md-tau",st.end?mmss(st.end-S.now):"—");
   setT("md-nu",st.sig==null?"—":`${st.nu==null?"∞":NF[1].format(st.nu)} · ${NF[2].format(st.c??1)}`);
   let z=null;if(has&&ok(st.sig)&&st.sig>0){const nu=st.nu,s=(st.c??1)*st.sig*(nu?Math.sqrt(Math.max(nu-2,.01)/nu):1);z=Math.log(st.K/st.S)/s}
-  setH("md-z",z==null?(pu==null?"esperando precio y K":`p<sub>UP</sub> = <b>${pct(pu,1)}</b>`):`z = ln(K / S) / s = <b>${(z>0?"+":z<0?"−":"")+NF[2].format(Math.abs(z))}</b> → p<sub>UP</sub> = <b>${pct(pu,1)}</b>`);
+  setH("md-z",z==null?(pu==null?_("esperando precio y K"):`p<sub>UP</sub> = <b>${pct(pu,1)}</b>`):`z = ln(K / S) / s = <b>${(z>0?"+":z<0?"−":"")+NF[2].format(Math.abs(z))}</b> → p<sub>UP</sub> = <b>${pct(pu,1)}</b>`);
   $("md-pu").style.width=(pu!=null?pu*100:0)+"%";$("md-pd").style.width=(pu!=null?(1-pu)*100:0)+"%";setT("md-pu-v",pct(pu,1));setT("md-pd-v",pu!=null?pct(1-pu,1):"—");
   const b=bestEdge(st);
   if(b&&b[1]!=null&&pu!=null){const up=b[0]==="UP",fair=up?pu:1-pu,ask=up?st.ask_up:st.ask_dn,fee=(st.fee_rate??0)*ask*(1-ask),edge=b[1]>=me,go=edge&&st.tradeable;
-    setH("md-edge",`${b[0]} · fair <b>${cents(fair)}</b> − (ask <b>${cents(ask)}</b> + comisión <b>${cents(fee,2)}</b>) = edge <b class="${edge?"g":""}">${scents(b[1])}</b><br>umbral <b>${cents(me)}</b> → <b class="${go?"g":"y"}">${go?"ENTRA":edge?"HAY EDGE, PERO EN PAUSA":"ESPERA"}</b>`);
-    setT("md-verdict",go?"entra "+b[0]:"espera");setC("md-verdict","tag"+(go?" g":""))}
-  else{setH("md-edge",pu==null?"sin modelo todavía":"libro vacío: no hay ask con el que comparar");setT("md-verdict",pu==null?"—":"sin libro");setC("md-verdict","tag")}
+    setH("md-edge",`${b[0]} · fair <b>${cents(fair)}</b> − (ask <b>${cents(ask)}</b> + ${_("comisión")} <b>${cents(fee,2)}</b>) = edge <b class="${edge?"g":""}">${scents(b[1])}</b><br>${_("umbral")} <b>${cents(me)}</b> → <b class="${go?"g":"y"}">${go?_("ENTRA"):edge?_("HAY EDGE, PERO EN PAUSA"):_("ESPERA")}</b>`);
+    setT("md-verdict",go?_("entra")+" "+b[0]:_("espera"));setC("md-verdict","tag"+(go?" g":""))}
+  else{setH("md-edge",pu==null?_("sin modelo todavía"):_("libro vacío: no hay ask con el que comparar"));setT("md-verdict",pu==null?"—":_("sin libro"));setC("md-verdict","tag")}
   const h=st.har;
   if(h&&h.rv){const mx=Math.max(...h.rv.filter(ok),h.fc||0,1e-12),wd=x=>ok(x)?(x/mx*100).toFixed(1):0;
-    setH("md-har",'<div class="hh"><span>Volatilidad HAR · % por minuto</span><span>peso</span></div>'
+    setH("md-har",`<div class="hh"><span>${_("Volatilidad HAR · % por minuto")}</span><span>${_("peso")}</span></div>`
       +h.lags.map((l,i)=>`<div class="hr"><span>RV ${lagName(l)}</span><div class="hb"><i style="width:${wd(h.rv[i])}%"></i></div><span>${volp(h.rv[i])}</span><span>${NF[2].format(h.w[i])}</span></div>`).join("")
-      +`<div class="hr fc"><span>previsión</span><div class="hb"><i style="width:${wd(h.fc)}%"></i></div><span>${volp(h.fc)}</span><span></span></div>`)}
+      +`<div class="hr fc"><span>${_("previsión")}</span><div class="hb"><i style="width:${wd(h.fc)}%"></i></div><span>${volp(h.fc)}</span><span></span></div>`)}
   else setH("md-har","");
 }
 
@@ -1119,11 +1417,11 @@ function drawLadder(){
   const f=fit($("c-ladder"));if(!f)return;const [ctx,w,h]=f,LO=-12,HI=10,NB=HI-LO,bins=new Array(NB).fill(0),fm=F0();let n=0;
   const me=(fm&&fm.state.min_edge)??S.cfg?.min_edge??.03;
   S.order.forEach(k=>{for(const p of S.mk.get(k).series){const e=Math.max(p[4]??-9,p[5]??-9);if(e<=-9)continue;bins[Math.max(0,Math.min(NB-1,Math.floor(e*100-LO)))]++;n++}});
-  setT("ld-n",n?NF[0].format(n)+" lecturas":"sin lecturas");
-  if(!n){none(ctx,w,h,"ESPERANDO LIBROS");return}
+  setT("ld-n",n?_`${NF[0].format(n)} lecturas`:_("sin lecturas"));
+  if(!n){none(ctx,w,h,_("ESPERANDO LIBROS"));return}
   const g={l:4,r:4,t:20,b:15},bw=(w-g.l-g.r)/NB,mx=Math.max(...bins),base=h-g.b,mc=me*100,X=v=>g.l+(v-LO)*bw;
   bins.forEach((c,i)=>{const lo=LO+i,col=lo>=mc-1e-9?C.g:lo>=0?C.o:C.r,bh=Math.max(c?2:1,c/mx*(base-g.t));ctx.fillStyle=rgba(col,c?.92:.16);ctx.fillRect(g.l+i*bw+1,base-bh,bw-2,bh)});
-  L(ctx,X(mc),5,X(mc),base,C.y,1.2,[4,3]);const rt=X(mc)>w-96;T(ctx,`ENTRA ≥ ${NF[1].format(mc)}¢`,rt?X(mc)-5:X(mc)+5,12,C.y,FT(9.5,800),rt?"right":"left");
+  L(ctx,X(mc),5,X(mc),base,C.y,1.2,[4,3]);const rt=X(mc)>w-96;T(ctx,_`ENTRA ≥ ${NF[1].format(mc)}¢`,rt?X(mc)-5:X(mc)+5,12,C.y,FT(9.5,800),rt?"right":"left");
   L(ctx,g.l,base,w-g.r,base,C.ln2);[LO,-5,0,5,HI].forEach(v=>T(ctx,(v>0?"+":v<0?"−":"")+Math.abs(v)+"¢",X(v),h-3,C.tx3,FT(9),v===LO?"left":v===HI?"right":"center"));
   const b=fm&&bestEdge(fm.state);if(b&&b[1]!=null){const x=X(Math.max(LO+.3,Math.min(HI-.3,b[1]*100)));ctx.fillStyle=C.tx;ctx.beginPath();ctx.moveTo(x,g.t+1);ctx.lineTo(x-4.5,g.t-7);ctx.lineTo(x+4.5,g.t-7);ctx.closePath();ctx.fill();L(ctx,x,g.t,x,base,rgba(C.tx,.35))}
 }
@@ -1142,16 +1440,16 @@ function renderRank(){ensureRank();
     setT(c[1],r.side?(up?"UP":"DOWN"):"—");setC(c[1],"tag"+(r.side?(up?" g":" r"):""));
     setT(c[2],r.side?cents(up?st.ask_up:st.ask_dn):"—");setT(c[3],r.side&&st.p_up!=null?cents(up?st.p_up:1-st.p_up):"—");
     setT(c[4],r.e==null?"—":scents(r.e));setC(c[4],go?"g":r.e!=null&&r.e>0?"y":"");setT(c[5],st.end?mmss(st.end-S.now):"—");
-    const a=go?askSim(r.m):null;setT(c[6],a&&a.sh?`${usd(a.cost,0)} · ${NF[0].format(a.sh)} acc`:go?"sin hueco":"—");
+    const a=go?askSim(r.m):null;setT(c[6],a&&a.sh?`${usd(a.cost,0)} · ${_`${NF[0].format(a.sh)} acc`}`:go?_("sin hueco"):"—");
     c[7].children[0].style.width=(r.e!=null&&r.e>0?Math.min(100,r.e/mx*100):0)+"%";setC(c[7],"al"+(go?" go":""))});
-  setT("rk-status",S.acct?`caja libre ${usd(S.acct.cash,0)}`:"—");
+  setT("rk-status",S.acct?_`caja libre ${usd(S.acct.cash,0)}`:"—");
 }
 
 /* ---------------------------------------- compras UP frente a DOWN */
 function renderSplit(){let nu=0,nd=0,su=0,sd=0,np=0;for(const f of S.fills){if(f.side==="UP"){nu++;su+=f.cost}else{nd++;sd+=f.cost}if(f.reason==="pair_lock")np++}
   setT("ud-up-n",String(nu));setT("ud-dn-n",String(nd));setT("ud-up-v",nu?usd(su,0):"—");setT("ud-dn-v",nd?usd(sd,0):"—");
-  const tot=su+sd,bar=$("ud-bar");setC(bar,"udbar"+(tot?"":" none"));bar.firstElementChild.style.width=(tot?su/tot*100:0)+"%";
-  setT("ud-cap",tot?`últimas ${nu+nd} compras · ${pct(su/tot,0)} del dinero en UP · ${np} cierres de par`:"sin compras todavía");
+  const tot=su+sd,bar=$("ud-bar");setC(bar,"udbar"+(tot?"":" zero"));bar.firstElementChild.style.width=(tot?su/tot*100:0)+"%";
+  setT("ud-cap",tot?_`últimas ${nu+nd} compras · ${pct(su/tot,0)} del dinero en UP · ${np} cierres de par`:_("sin compras todavía"));
 }
 
 /* ------------------------------------------------------------------ toro */
@@ -1186,7 +1484,7 @@ function pin(ctx,th,ph,len,o,col,rad,a){const p0=tproj(th+o.spin,ph,0,o),p1=tpro
   ctx.fillStyle=rgba(col,a*(.35+.65*d));ctx.beginPath();ctx.arc(p1[0],p1[1],rad,0,7);ctx.fill()}
 function drawTorus(){
   const f=fit($("c-torus"));if(!f)return;const [ctx,w,h]=f;
-  const E=TOR.ext,flow=TOR.seeds.length>0,top=42,bot=h-($("tor-ovb").offsetHeight||90)-14,left=flow?70:18,right=w-(flow?34:18);
+  const E=TOR.ext,flow=TOR.seeds.length>0,scan=$("tor-scan"),top=w<520&&!scan.hidden?scan.offsetTop+scan.offsetHeight+8:42,bot=h-($("tor-ovb").offsetHeight||90)-14,left=flow?70:18,right=w-(flow?34:18);
   const sc=Math.max(40,Math.min((right-left)/(E.x1-E.x0+.5),(bot-top)/(E.y1-E.y0+.5)));
   const o={cx:(left+right)/2-(E.x0+E.x1)/2*sc,cy:(top+bot)/2-(E.y0+E.y1)/2*sc,sc,ca:Math.cos(TOR.A),sa:Math.sin(TOR.A),cb:Math.cos(TOR.B),sb:Math.sin(TOR.B),spin:TOR.spin};ctx.lineJoin="round";
   const ex=(left+right)/2,ey=(top+bot)/2,ea=(E.x1-E.x0)/2*sc,eb=(E.y1-E.y0)/2*sc;   // elipse que envuelve al toro
@@ -1249,18 +1547,18 @@ function drawScene(){
 /* ------------------------------------------------- operaciones y registro */
 function fillCard(f,isNew){const up=f.side==="UP",pair=f.reason==="pair_lock",mk=String(f.market||"").replace("-"," ").toUpperCase();
   const first=ok(f.up)&&ok(f.dn)?Math.abs(f.up+f.dn-f.shares)<.6:false;
-  const tag=pair?'<span class="tag y t2">PAR</span>':first?'<span class="tag b t2">ENTRADA</span>':'<span class="tag t2">AÑADE</span>';
-  const sub=pair?`cierre de par · compra el lado contrario en vez de vender${ok(f.up_avg)&&ok(f.dn_avg)?` · par a $${NF[3].format(f.up_avg+f.dn_avg)}`:""}`
-    :`fair ${NF[2].format(f.model_value)} > coste ${NF[2].format(f.cost/f.shares)} · edge ${scents(f.edge)} · quedaban ${mmss(f.tau_s)}`;
-  return `<div class="tc ${up?"up":"dn"}${isNew?" new":""}"><span class="tag ${up?"g":"r"}">COMPRA ${up?"UP":"DOWN"}</span><span class="who">${esc(mk)} · #${esc(slugId(f.slug))}</span><span class="what">@ <b>${NF[2].format(f.avg_price)}</b> · <b>${NF[0].format(f.shares)}</b> ACC · <b>${usd(f.cost)}</b></span>${tag}<span class="sub">${esc(sub)}</span><span class="tm">${ok(f.up)?`UP ${NF[0].format(f.up)} / DN ${NF[0].format(f.dn)} · `:""}${hms(f.ts)}</span></div>`}
+  const tag=pair?`<span class="tag y t2">${_("PAR")}</span>`:first?`<span class="tag b t2">${_("ENTRADA")}</span>`:`<span class="tag t2">${_("AÑADE")}</span>`;
+  const sub=pair?_("cierre de par · compra el lado contrario en vez de vender")+(ok(f.up_avg)&&ok(f.dn_avg)?_` · par a $${NF[3].format(f.up_avg+f.dn_avg)}`:"")
+    :_`fair ${NF[2].format(f.model_value)} > coste ${NF[2].format(f.cost/f.shares)} · edge ${scents(f.edge)} · quedaban ${mmss(f.tau_s)}`;
+  return `<div class="tc ${up?"up":"dn"}${isNew?" new":""}"><span class="tag ${up?"g":"r"}">${_("COMPRA")} ${up?"UP":"DOWN"}</span><span class="who">${esc(mk)} · #${esc(slugId(f.slug))}</span><span class="what">@ <b>${NF[2].format(f.avg_price)}</b> · ${_`${`<b>${NF[0].format(f.shares)}</b>`} ACC`} · <b>${usd(f.cost)}</b></span>${tag}<span class="sub">${esc(sub)}</span><span class="tm">${ok(f.up)?`UP ${NF[0].format(f.up)} / DN ${NF[0].format(f.dn)} · `:""}${hms(f.ts)}</span></div>`}
 function settleCard(s){const mk=String(s.market||"").replace("-"," ").toUpperCase();
-  return `<div class="tc st"><span class="liq">LIQUIDADO · GANÓ ${s.up_won?"UP":"DOWN"}</span><span class="who">${esc(mk)} · #${esc(slugId(s.slug))}</span><span class="what">GASTADO <b>${usd(s.spent)}</b> → COBRO <b>${usd(s.payout)}</b></span><span class="pnl ${cls(s.pnl)}">${susd(s.pnl)}</span><span class="sub">edge esperado ${susd(s.expected_edge)} · ${s.fills} compras · fuente ${esc(s.source||"—")}</span><span class="tm">${hms(s.ts)}</span></div>`}
+  return `<div class="tc st"><span class="liq">${_`LIQUIDADO · GANÓ ${s.up_won?"UP":"DOWN"}`}</span><span class="who">${esc(mk)} · #${esc(slugId(s.slug))}</span><span class="what">${_("GASTADO")} <b>${usd(s.spent)}</b> → ${_("COBRO")} <b>${usd(s.payout)}</b></span><span class="pnl ${cls(s.pnl)}">${susd(s.pnl)}</span><span class="sub">${_`edge esperado ${susd(s.expected_edge)} · ${s.fills} compras · fuente ${esc(said(s.source)||"—")}`}</span><span class="tm">${hms(s.ts)}</span></div>`}
 let tradesKey=null;
 function renderTrades(){
   const lf=S.fills.length?S.fills[S.fills.length-1].id:0,ls=S.settles.length?S.settles[S.settles.length-1].ts:0,key=lf+"|"+ls;if(key===tradesKey)return;
   const prev=tradesKey==null?null:+tradesKey.split("|")[0];tradesKey=key;
   const ev=[];S.fills.slice(-60).forEach(f=>ev.push({t:f.ts,f}));S.settles.slice(-20).forEach(s=>ev.push({t:s.ts,s}));ev.sort((a,b)=>b.t-a.t);
-  $("trades").innerHTML=ev.length?ev.slice(0,45).map(e=>e.f?fillCard(e.f,prev!=null&&e.f.id>prev):settleCard(e.s)).join(""):'<div class="none">Todavía no hay compras simuladas</div>';
+  $("trades").innerHTML=ev.length?ev.slice(0,45).map(e=>e.f?fillCard(e.f,prev!=null&&e.f.id>prev):settleCard(e.s)).join(""):`<div class="none">${_("Todavía no hay compras simuladas")}</div>`;
 }
 let traceKey=-1;
 function renderTrace(){
@@ -1272,8 +1570,8 @@ function renderTrace(){
 /* ------------------------------------------------------- métricas (canvas) */
 function drawCandle(){
   const f=fit($("c-candle"));if(!f)return;const [ctx,w,h]=f,m=F0(),tip=$("tip-candle");
-  if(!m||!m.state.start){none(ctx,w,h,"ESPERANDO MERCADO");tip.style.display="none";return}
-  const st=m.state,cd=candles(m);if(!cd.length){none(ctx,w,h,"ESPERANDO PRECIO");tip.style.display="none";return}
+  if(!m||!m.state.start){none(ctx,w,h,_("ESPERANDO MERCADO"));tip.style.display="none";return}
+  const st=m.state,cd=candles(m);if(!cd.length){none(ctx,w,h,_("ESPERANDO PRECIO"));tip.style.display="none";return}
   const SUB=34,g={l:4,r:PHONE.matches?68:60,t:6,b:SUB+14},W=st.end-st.start,xR=w-g.r,cw=(xR-g.l)/CN,now=Math.min(S.now,st.end),tau=Math.max(1,st.end-now);
   const sc=sigPS(m)[0]*Math.sqrt(tau),S0=st.S??cd[cd.length-1].c,q90=t4inv(.95),q50=t4inv(.75);
   let lo=Infinity,hi=-Infinity;cd.forEach(c=>{if(c.l<lo)lo=c.l;if(c.h>hi)hi=c.h});if(st.K!=null){lo=Math.min(lo,st.K);hi=Math.max(hi,st.K)}
@@ -1296,7 +1594,7 @@ function drawCandle(){
   // tira inferior: P(UP) del modelo
   const s0=h-SUB,s1=h-3,YS=v=>s1-v*(s1-s0);L(ctx,g.l,s0-5,xR,s0-5,C.ln2);L(ctx,g.l,YS(.5),xR,YS(.5),rgba(C.tx3,.7),1,[2,3]);
   P(ctx,decim(m.series.filter(p=>p[2]!=null),170).map(p=>[X(p[0]),YS(p[2])]),C.v,1.4);
-  T(ctx,"P(UP) MODELO",g.l+2,s0+4,C.tx3,FT(9));if(st.p_up!=null)T(ctx,NF[1].format(st.p_up*100),xR+6,YS(st.p_up)+3,C.v,FT(10,700));
+  T(ctx,_("P(UP) MODELO"),g.l+2,s0+4,C.tx3,FT(9));if(st.p_up!=null)T(ctx,NF[1].format(st.p_up*100),xR+6,YS(st.p_up)+3,C.v,FT(10,700));
   const hv=HOV.candle;
   if(hv&&hv.x>=g.l&&hv.x<=xR){const k=Math.floor((hv.x-g.l)/cw);let c=null;for(const q of cd)if(q.k<=k)c=q;if(c){const x=xc(c);L(ctx,x,g.t,x,pb,C.tx3,1,[2,3]);
       tip.innerHTML=`<b>${hms(st.start+(c.k+1)*W/CN)}</b><br>O ${px(c.o)} · H ${px(c.h)}<br>L ${px(c.l)} · C <b>${px(c.c)}</b>`+(st.K!=null?`<br>C − K <b class="${cls(c.c-st.K)}">${spx(c.c-st.K,st.K)}</b>`:"");
@@ -1304,7 +1602,7 @@ function drawCandle(){
   else tip.style.display="none";
 }
 function drawBars(){
-  const f=fit($("c-bars"));if(!f)return;const [ctx,w,h]=f,rows=S.settles.slice(-10).reverse();if(!rows.length){none(ctx,w,h,"SIN MERCADOS LIQUIDADOS");return}
+  const f=fit($("c-bars"));if(!f)return;const [ctx,w,h]=f,rows=S.settles.slice(-10).reverse();if(!rows.length){none(ctx,w,h,_("SIN MERCADOS LIQUIDADOS"));return}
   const RH=h/10,lx=54,rx=w-58,cx=(lx+rx)/2,half=(rx-lx)/2-4,mx=Math.max(1,...rows.map(s=>Math.max(Math.abs(s.pnl),Math.abs(s.expected_edge||0))));
   L(ctx,cx,2,cx,h-2,rgba(C.tx,.55),1,[4,4]);
   rows.forEach((s,i)=>{const y=i*RH+RH/2,mk=String(s.market||"").split("-");
@@ -1317,7 +1615,7 @@ function drawBars(){
 function ensureMulti(){const box=$("multi");S.order.forEach(k=>{if($("mr-"+k))return;const b=document.createElement("button");b.type="button";b.className="mrow";b.id="mr-"+k;
   b.innerHTML='<span class="ml"></span><canvas aria-hidden="true"></canvas><span class="mv"></span>';b.addEventListener("click",()=>setFocus(k));box.appendChild(b)})}
 function drawMulti(){ensureMulti();
-  S.order.forEach(k=>{const m=S.mk.get(k),st=m.state,b=$("mr-"+k);b.setAttribute("aria-pressed",String(k===S.focus));b.title=`Ver ${mkName(st)} en detalle`;
+  S.order.forEach(k=>{const m=S.mk.get(k),st=m.state,b=$("mr-"+k);b.setAttribute("aria-pressed",String(k===S.focus));b.title=_`Ver ${mkName(st)} en detalle`;
     setT(b.children[0],shortKey(k));const gpn=st.p_up!=null&&st.mid_up!=null?st.p_up-st.mid_up:null;setT(b.children[2],gpn==null?"—":scents(gpn));setC(b.children[2],"mv "+cls(gpn));
     const f=fit(b.children[1]);if(!f||!st.start)return;const [ctx,w,h]=f,W=st.end-st.start,X=t=>(t-st.start)/W*w,yc=h/2,SC=.10,Y=v=>yc-Math.max(-1,Math.min(1,v/SC))*(h/2-2);
     L(ctx,0,yc,w,yc,rgba(C.tx,.35));const d=decim(m.series,220);
@@ -1348,7 +1646,7 @@ function renderArrival(){
   const RH=17;if(cv.__hh!==rows.length*RH){cv.__hh=rows.length*RH;cv.style.height=rows.length*RH+"px"}
   const f=fit(cv);if(!f)return;const [ctx,w,h]=f,NB=28,BW=15,t0=S.now-NB*BW,lx=74,cw=(w-lx)/NB;setT("arr-from",`−${Math.round(NB*BW/60)} min`);
   rows.forEach(([k,side],ri)=>{const y=ri*RH,mine=new Float64Array(NB),pub=new Float64Array(NB);
-    T(ctx,k==="*"?"PARES":`${shortKey(k)} ${side==="UP"?"UP":"DN"}`,0,y+12,C.tx2,FT(10));
+    T(ctx,k==="*"?_("PARES"):`${shortKey(k)} ${side==="UP"?"UP":"DN"}`,0,y+12,C.tx2,FT(10));
     S.fills.forEach(fl=>{if(fl.ts<t0)return;const b=Math.min(NB-1,Math.floor((fl.ts-t0)/BW));if(k==="*"){if(fl.reason==="pair_lock")mine[b]+=fl.cost}else if(fl.market===k&&fl.side===side)mine[b]+=fl.cost});
     if(k!=="*")S.mk.get(k).trades.forEach(tr=>{if(tr[0]<t0||tr[1]!==side)return;pub[Math.min(NB-1,Math.floor((tr[0]-t0)/BW))]+=tr[3]});
     for(let b=0;b<NB;b++){ctx.fillStyle=mine[b]>0?rgba(C.y,.62+.38*Math.min(1,Math.log10(1+mine[b])/3.4)):`rgba(200,210,224,${(.11+.62*Math.min(1,Math.log10(1+pub[b])/3.2)).toFixed(3)})`;ctx.fillRect(lx+b*cw+1,y+1,cw-2,RH-2)}});
@@ -1362,25 +1660,26 @@ function renderStats(){
   let pPos=null,f;
   // 1 · P&L medio por mercado frente a edge cero
   if((f=fit($("c-sg1")))){const [ctx,w,h]=f;
-    if(n<MIN||!(sdv(xs)>0)){none(ctx,w,h,`MUESTRA INSUFICIENTE · n = ${n} (mín. ${MIN})`);setH("sg1-r","—");setT("sg1-ci","—");setT("sg1-ex",n?susd(mean(ex)):"—")}
+    if(n<MIN||!(sdv(xs)>0)){none(ctx,w,h,_`MUESTRA INSUFICIENTE · n = ${n} (mín. ${MIN})`);setH("sg1-r","—");setT("sg1-ci","—");setT("sg1-ex",n?susd(mean(ex)):"—")}
     else{const m=mean(xs),se=sdv(xs)/Math.sqrt(n),nu=n-1,tq=tinv(.975,nu),lo=m-tq*se,hi=m+tq*se;pPos=tcdf(m/se,nu);
       const x0=Math.min(-4.2*se,m-4.2*se),x1=Math.max(4.2*se,m+4.2*se),g={l:8,r:8,t:20,b:16},base=h-g.b,pk=tpdf(0,nu);
       const X=v=>g.l+(v-x0)/(x1-x0)*(w-g.l-g.r),Y=d=>base-(d/pk)*(base-g.t)*.9,curve=c=>{const pts=[];for(let i=0;i<=120;i++){const v=x0+(x1-x0)*i/120;pts.push([X(v),Y(tpdf((v-c)/se,nu))])}return pts};
       L(ctx,g.l,base,w-g.r,base,C.ln2);
       const c0=curve(0);A(ctx,[[X(x0),base]].concat(c0,[[X(x1),base]]),rgba(C.v,.34));P(ctx,c0,C.v,1.6);
       const c1=curve(m);A(ctx,[[X(x0),base]].concat(c1,[[X(x1),base]]),rgba(C.g,.26));P(ctx,c1,C.g,2);
-      L(ctx,X(0),g.t-8,X(0),base,"#ff5a9a",1,[4,3]);L(ctx,X(m),Y(pk),X(m),base,C.tx,1.6);tagBox(ctx,"MEDIA "+susd(m),X(m),Y(pk)-10,C.g,INK,"center",w);
+      L(ctx,X(0),g.t-8,X(0),base,"#ff5a9a",1,[4,3]);L(ctx,X(m),Y(pk),X(m),base,C.tx,1.6);tagBox(ctx,_`MEDIA ${susd(m)}`,X(m),Y(pk)-10,C.g,INK,"center",w);
       const me=mean(ex);if(me>x0&&me<x1){L(ctx,X(me),g.t+12,X(me),base,C.c,1,[2,3])}
-      T(ctx,"■ H0 SIN EDGE",g.l,g.t+24,C.v,FT(9));T(ctx,"■ ESTIMADO",g.l,g.t+36,C.g,FT(9));T(ctx,"┆ ESPERADO",g.l,g.t+48,C.c,FT(9));
+      T(ctx,_("■ H0 SIN EDGE"),g.l,g.t+24,C.v,FT(9));T(ctx,_("■ ESTIMADO"),g.l,g.t+36,C.g,FT(9));T(ctx,_("┆ ESPERADO"),g.l,g.t+48,C.c,FT(9));
       setT("sg1-ci",`${susd(lo,0)} … ${susd(hi,0)}`);setT("sg1-ex",susd(me));
       [x0,0,x1].forEach((v,i)=>T(ctx,susd(v,0),X(v),h-3,C.tx3,FT(9),i===0?"left":i===2?"right":"center"));
       setH("sg1-r",`P(<span class="lc">μ</span>&gt;0) ${pct(pPos,1)}`)}}
   // 2 · acumulado real frente al esperado
   if((f=fit($("c-sg2")))){const [ctx,w,h]=f;
-    if(n<2){none(ctx,w,h,"SIN MERCADOS LIQUIDADOS");setT("sg2-r","—")}
+    if(n<2){none(ctx,w,h,_("SIN MERCADOS LIQUIDADOS"));setT("sg2-r","—")}
     else{let cr=0,ce=0;const R=[0],E=[0];for(let i=0;i<n;i++){cr+=xs[i];ce+=ex[i];R.push(cr);E.push(ce)}
       const sd=sdv(xs.map((v,i)=>v-ex[i])),band=k=>1.96*sd*Math.sqrt(k),g={l:50,r:8,t:12,b:16};
       let lo=0,hi=0;R.forEach(v=>{lo=Math.min(lo,v);hi=Math.max(hi,v)});E.forEach((v,k)=>{lo=Math.min(lo,v-band(k));hi=Math.max(hi,v+band(k))});const pad=(hi-lo)*.06||1;lo-=pad;hi+=pad;
+      ctx.font=FT(9);g.l=Math.max(...[0,1,2,3].map(i=>ctx.measureText(usd(lo+(hi-lo)*i/3,0)).width))+10;
       const X=k=>g.l+k/n*(w-g.l-g.r),Y=v=>g.t+(1-(v-lo)/(hi-lo))*(h-g.t-g.b);
       for(let i=0;i<=3;i++){const v=lo+(hi-lo)*i/3;L(ctx,g.l,Y(v),w-g.r,Y(v),gridc(.09));T(ctx,usd(v,0),g.l-6,Y(v)+3,C.tx3,FT(9),"right")}
       L(ctx,g.l,Y(0),w-g.r,Y(0),rgba(C.tx,.35));
@@ -1388,21 +1687,21 @@ function renderStats(){
       P(ctx,E.map((v,k)=>[X(k),Y(v)]),C.c,1.4,[5,4]);P(ctx,R.map((v,k)=>[X(k),Y(v)]),C.g,2);
       xs.forEach((v,i)=>{ctx.fillStyle=v>=0?C.y:C.r;ctx.fillRect(X(i+1)-1,h-g.b+3,2,5)});
       const yr=Math.max(g.t+8,Math.min(h-g.b-8,Y(cr))),ye=Math.max(g.t+8,Math.min(h-g.b-8,Y(ce)));
-      tagBox(ctx,"REAL "+susd(cr,0),w-g.r,yr+(yr<=ye?-11:11),C.g,INK,"right");T(ctx,"ESPERADO "+susd(ce,0),w-g.r-2,ye+(yr<=ye?14:-8),C.c,FT(9.5,700),"right");
-      setT("sg2-r",ce?`real / esp. ${NF[0].format(cr/ce*100)} %`:"—")}}
+      tagBox(ctx,_`REAL ${susd(cr,0)}`,w-g.r,yr+(yr<=ye?-11:11),C.g,INK,"right");T(ctx,_`ESPERADO ${susd(ce,0)}`,w-g.r-2,ye+(yr<=ye?14:-8),C.c,FT(9.5,700),"right");
+      setT("sg2-r",ce?_("real / esp.")+` ${NF[0].format(cr/ce*100)}${PC}`:"—")}}
   // 3 · CUSUM de la diferencia esperado − real
   if((f=fit($("c-sg3")))){const [ctx,w,h]=f,dd=xs.map((v,i)=>ex[i]-v),sd=sdv(dd);
-    if(n<MIN||!(sd>0)){none(ctx,w,h,`MUESTRA INSUFICIENTE · n = ${n} (mín. ${MIN})`);setT("sg3-r","—");setT("sg3-a","—")}
+    if(n<MIN||!(sd>0)){none(ctx,w,h,_`MUESTRA INSUFICIENTE · n = ${n} (mín. ${MIN})`);setT("sg3-r","—");setT("sg3-a","—")}
     else{const k=.5,H=5,Cs=[0],al=[];let c=0;dd.forEach((d,i)=>{c=Math.max(0,c+d/sd-k);Cs.push(c);if(c>H){al.push(i+1);c=0}});
       const g={l:8,r:22,t:12,b:8},top=Math.max(H*1.25,...Cs)*1.04,X=i=>g.l+i/n*(w-g.l-g.r),Y=v=>h-g.b-(v/top)*(h-g.t-g.b);
       [0,2,4,6].forEach(v=>{if(v<top)T(ctx,String(v),w-3,Y(v)+3,C.tx3,FT(9),"right")});
       const pts=Cs.map((v,i)=>[X(i),Y(v)]);A(ctx,[[X(0),Y(0)]].concat(pts,[[X(n),Y(0)]]),rgba(C.o,.22));P(ctx,pts,C.o,2);
-      L(ctx,g.l,Y(H),w-g.r,Y(H),C.r,1.2,[5,4]);T(ctx,"ALARMA h=5",g.l+4,Y(H)-4,C.r,FT(9,700));
+      L(ctx,g.l,Y(H),w-g.r,Y(H),C.r,1.2,[5,4]);T(ctx,_("ALARMA h=5"),g.l+4,Y(H)-4,C.r,FT(9,700));
       al.forEach(i=>{L(ctx,X(i),g.t,X(i),Y(0),C.r,2);ctx.fillStyle=C.r;ctx.fillRect(X(i)-3,g.t-3,6,6)});
-      setT("sg3-r",`S ${NF[2].format(c)}`);setT("sg3-a",`alarmas ${al.length}`);setC("sg3-a",al.length?"r":"m")}}
+      setT("sg3-r",`S ${NF[2].format(c)}`);setT("sg3-a",_`alarmas ${al.length}`);setC("sg3-a",al.length?"r":"m")}}
   // 4 · Sharpe por mercado, bootstrap
   if((f=fit($("c-sg4")))){const [ctx,w,h]=f,rs=ss.filter(s=>s.spent>0).map(s=>s.pnl/s.spent),nr=rs.length;
-    if(nr<MIN||!(sdv(rs)>0)){none(ctx,w,h,`MUESTRA INSUFICIENTE · n = ${nr} (mín. ${MIN})`);["sg4-ci","sg4-psr","sg4-p0","sg4-se"].forEach(id=>setT(id,"—"));setT("sg4-r","—")}
+    if(nr<MIN||!(sdv(rs)>0)){none(ctx,w,h,_`MUESTRA INSUFICIENTE · n = ${nr} (mín. ${MIN})`);["sg4-ci","sg4-psr","sg4-p0","sg4-se"].forEach(id=>setT(id,"—"));setT("sg4-r","—")}
     else{const m=mean(rs),s=sdv(rs),sr=m/s,rnd=mulberry32(1234567+nr),bs=[];
       for(let b=0;b<700;b++){let s1=0,s2=0;for(let i=0;i<nr;i++){const v=rs[Math.floor(rnd()*nr)];s1+=v;s2+=v*v}const mm=s1/nr,va=(s2-nr*mm*mm)/(nr-1);if(va>1e-12)bs.push(mm/Math.sqrt(va))}
       bs.sort((a,b)=>a-b);const q=p=>bs[Math.min(bs.length-1,Math.max(0,Math.round(p*(bs.length-1))))],lo=q(.025),hi=q(.975),p0=bs.filter(v=>v<=0).length/bs.length;
@@ -1414,7 +1713,7 @@ function renderStats(){
       if(x0<0&&x1>0)L(ctx,X(0),g.t,X(0),base,"#ff5a9a",1,[4,3]);L(ctx,X(sr),g.t,X(sr),base,C.tx,1.8);
       [x0,(x0+x1)/2,x1].forEach((v,i)=>T(ctx,NF[2].format(v),X(v),h-3,C.tx3,FT(9),i===0?"left":i===2?"right":"center"));
       setT("sg4-ci",`${NF[3].format(lo)} … ${NF[3].format(hi)}`);setT("sg4-psr",pct(psr,1));setT("sg4-p0",NF[3].format(p0));setT("sg4-se",NF[4].format(sdv(bs)));setT("sg4-r",`SR ${NF[3].format(sr)}`)}}
-  setH("sig-status",pPos!=null?`<span>P(<span class="lc">μ</span>&gt;0) ${pct(pPos,1)} · n = ${n}${n<30?" · muestra pequeña":""}</span>`:`<span>n = ${n} · aún sin muestra</span>`);
+  setH("sig-status",pPos!=null?`<span>P(<span class="lc">μ</span>&gt;0) ${pct(pPos,1)} · n = ${n}${n<30?_(" · muestra pequeña"):""}</span>`:`<span>n = ${n}${_(" · aún sin muestra")}</span>`);
 }
 
 /* ---------------------------------------------------------------- bucles */
@@ -1435,11 +1734,15 @@ new IntersectionObserver(es=>{TOR.vis=es[0].isIntersecting}).observe($("pn-torus
   cv.addEventListener("mouseleave",()=>{HOV[k]=null;fn()})});
 addEventListener("resize",()=>{dirty.stats=true;sceneT=-1e9;if(S.acct)renderAll()});
 /* tema: ámbar por defecto, azul como alternativa; el botón nombra el tema al que cambia */
-const setThm=()=>setT("thm",document.documentElement.dataset.theme==="azul"?"◐ ÁMBAR":"◐ AZUL");
+const setThm=()=>setT("thm",document.documentElement.dataset.theme==="azul"?_("◐ ÁMBAR"):_("◐ AZUL"));
 $("thm").addEventListener("click",()=>{const el=document.documentElement,az=el.dataset.theme!=="azul";if(az)el.dataset.theme="azul";else delete el.dataset.theme;
   try{localStorage.setItem("volstack-theme",az?"azul":"ambar")}catch(e){}
   readTheme();setThm();dirty.stats=true;sceneT=-1e9;if(S.acct)renderAll()});
 setThm();
+/* idioma: el del navegador, salvo que se elija; el botón nombra el idioma al que cambia */
+setT("lng",EN?"ES":"EN");$("lng").title=EN?"Ver el panel en español":"See the dashboard in English";$("lng").lang=EN?"es":"en";
+$("lng").addEventListener("click",()=>{const l=EN?"es":"en",u=new URL(location.href);try{localStorage.setItem("volstack-lang",l)}catch(e){}
+  u.searchParams.set("lang",l);location.replace(u)});
 addEventListener("keydown",e=>{if(!S.order.length||e.target.closest("input,textarea,select"))return;
   if(e.key==="ArrowRight"||e.key==="ArrowLeft"){const i=S.order.indexOf(S.focus),j=(i+(e.key==="ArrowRight"?1:-1)+S.order.length)%S.order.length;setFocus(S.order[j])}});
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{dirty.stats=true;if(S.acct)renderAll()});
@@ -1449,12 +1752,12 @@ function connect(){
   ws=new WebSocket(`${location.protocol==="https:"?"wss":"ws"}://${location.host}/ws`);
   ws.onopen=()=>{retry=0;S.connected=true;$("conn").style.display="none"};
   ws.onmessage=e=>{apply(JSON.parse(e.data));renderAll()};
-  ws.onclose=()=>{S.connected=false;$("conn").style.display="block";setT("w-status","Sin conexión");setC("w-status","ps");setTimeout(connect,Math.min(4000,500*(++retry)))};
+  ws.onclose=()=>{S.connected=false;$("conn").style.display="block";setT("w-status",_("Sin conexión"));setC("w-status","ps");setTimeout(connect,Math.min(4000,500*(++retry)))};
   ws.onerror=()=>ws.close();
 }
 /* sin servidor: una grabación del modo demo (scripts/record_demo.py), en bucle y movida a la hora de ahora */
 async function replay(url){
-  const out=$("glass");out.href="https://github.com/carloslopezparga/quant-vol-stack";setT("glass","CÓDIGO ↗");
+  const out=$("glass");out.href="https://github.com/carloslopezparga/quant-vol-stack";setT("glass",_("CÓDIGO ↗"));
   const msgs=await new Response((await fetch(url)).body.pipeThrough(new DecompressionStream("gzip"))).json();
   const t0=msgs[0].now,end=msgs[msgs.length-1].now,DAY=86400;     // en la grabación solo las horas están a menos de un día de t0
   const move=(v,by)=>typeof v==="number"?(Math.abs(v-t0)<DAY?v+by:v):Array.isArray(v)?v.map(x=>move(x,by)):v&&typeof v==="object"?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,move(x,by)])):v;
@@ -1466,7 +1769,7 @@ async function replay(url){
   S.connected=true;$("conn").style.display="none";tick();setInterval(tick,100);
 }
 const REC=document.documentElement.dataset.replay;
-if(REC)replay(REC).catch(()=>{$("conn").style.display="block";setT("w-status","Sin grabación");setC("w-status","ps")});
+if(REC)replay(REC).catch(()=>{$("conn").style.display="block";setT("w-status",_("Sin grabación"));setC("w-status","ps")});
 else connect();
 setInterval(tickClocks,250);
 requestAnimationFrame(frame);
