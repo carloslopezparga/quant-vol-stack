@@ -76,9 +76,13 @@ def archive(days: int = 7):
         print("nothing to archive yet")
         return
     print(f"archiving {ts(t0)} -> {ts(t1)} UTC into {es.CACHE}", flush=True)
-    fetch((t0, t1))
+    es.fetch_polymarket(t0, t1)        # first, and on its own: this is what expires
     n = len(list((es.CACHE / "prices").glob("*.json")))
     print(f"done: {n} blocks of 15 min archived (no analysis run)", flush=True)
+    try:
+        es.fetch_binance(t0, t1)
+    except RuntimeError as e:          # from some countries Binance does not answer; its candles can wait
+        print(f"Binance is left for another day, its candles do not expire: {e}", flush=True)
 
 
 def main():

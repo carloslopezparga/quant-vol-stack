@@ -60,3 +60,26 @@ def test_risk_drawdown_simple():
                       "day": 0})
     r = ho.risk(t, *ho.VALID)
     assert r["máx. drawdown $"] == 250.0 and r["días"] == 7 and r["peor día $"] == -100.0
+
+
+def test_archive_saves_what_expires_even_if_binance_does_not_answer(monkeypatch, tmp_path, capsys):
+    monkeypatch.setattr(ho, "ROOT", tmp_path)
+    monkeypatch.setattr(ho.es, "CACHE", ho.es.CACHE)
+    monkeypatch.setattr("time.time", lambda: ho.FINAL[0] + 3 * 86400)
+    asked = []
+
+    def polymarket(t0, t1):
+        asked.append((t0, t1))
+        (ho.es.CACHE / "prices").mkdir(parents=True)
+        (ho.es.CACHE / "prices" / f"{t0}.json").write_text("{}")
+
+    def binance(t0, t1):
+        raise RuntimeError("HTTP 451: restricted location")
+
+    monkeypatch.setattr(ho.es, "fetch_polymarket", polymarket)
+    monkeypatch.setattr(ho.es, "fetch_binance", binance)
+    ho.archive()
+    (t0, t1), out = asked[0], capsys.readouterr().out
+    assert t0 == ho.FINAL[0] and t0 < t1 <= ho.FINAL[0] + 3 * 86400
+    assert "done: 1 blocks" in out and "HTTP 451" in out
+    assert (tmp_path / "data" / "archive" / "prices" / f"{t0}.json").exists()
