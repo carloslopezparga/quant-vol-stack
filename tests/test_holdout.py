@@ -4,6 +4,7 @@ import pathlib
 
 import numpy as np
 import pandas as pd
+import pytest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("holdout", ROOT / "scripts" / "holdout.py")
@@ -62,7 +63,8 @@ def test_risk_drawdown_simple():
     assert r["máx. drawdown $"] == 250.0 and r["días"] == 7 and r["peor día $"] == -100.0
 
 
-def test_archive_saves_what_expires_even_if_binance_does_not_answer(monkeypatch, tmp_path, capsys):
+@pytest.mark.parametrize("empty, enough", [(0, True), (5, True), (100, False)])
+def test_archive_saves_what_expires_even_if_binance_does_not_answer(empty, enough, monkeypatch, tmp_path, capsys):
     monkeypatch.setattr(ho, "ROOT", tmp_path)
     monkeypatch.setattr(ho.es, "CACHE", ho.es.CACHE)
     monkeypatch.setattr("time.time", lambda: ho.FINAL[0] + 3 * 86400)
@@ -71,15 +73,21 @@ def test_archive_saves_what_expires_even_if_binance_does_not_answer(monkeypatch,
     def polymarket(t0, t1):
         asked.append((t0, t1))
         (ho.es.CACHE / "prices").mkdir(parents=True)
-        (ho.es.CACHE / "prices" / f"{t0}.json").write_text("{}")
+        for k, b in enumerate(range(t0, t1, ho.es.BLOCK)):
+            (ho.es.CACHE / "prices" / f"{b}.json").write_text('{"x": []}' if k < empty else '{"x": [{"t": 1, "p": 0.5}]}')
 
     def binance(t0, t1):
         raise RuntimeError("HTTP 451: restricted location")
 
     monkeypatch.setattr(ho.es, "fetch_polymarket", polymarket)
     monkeypatch.setattr(ho.es, "fetch_binance", binance)
-    ho.archive()
+    if enough:
+        ho.archive()
+    else:                       # Polymarket answered, but with next to nothing: somebody has to know
+        with pytest.raises(SystemExit, match="too many blocks are missing"):
+            ho.archive()
     (t0, t1), out = asked[0], capsys.readouterr().out
+    total = (t1 - t0) // ho.es.BLOCK
     assert t0 == ho.FINAL[0] and t0 < t1 <= ho.FINAL[0] + 3 * 86400
-    assert "done: 1 blocks" in out and "HTTP 451" in out
+    assert f"done: {total - empty} blocks of 15 min archived out of {total}" in out and "HTTP 451" in out
     assert (tmp_path / "data" / "archive" / "prices" / f"{t0}.json").exists()

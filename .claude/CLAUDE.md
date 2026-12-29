@@ -75,7 +75,8 @@ Primera vez: comprueba si llega a `https://gamma-api.polymarket.com/markets?limi
   prueba final no se miran ni para ajustar ni «para ver cómo va».
 - El historial de precios del CLOB (`/prices-history`, `/batch-prices-history`) está retirado
   (410, dic 2026). El nuevo (`data-api.polymarket.com/v2/prices-history`) solo guarda velas de 1 min
-  ~7 días: `python scripts/holdout.py archive` guarda la última semana sin analizarla.
+  ~7 días: `python scripts/holdout.py archive` guarda la última semana sin analizarla, y
+  `.github/workflows/archive.yml` lo hace solo los lunes y los jueves, en un borrador de release.
 - `replay` con `--labels` (de `scripts/gamma_labels.py`) usa el precio a batir, el inicio, los tokens,
   la comisión y el resultado oficiales; sin etiquetas los infiere y avisa en el docstring de qué puede fallar.
 - Mira siempre «edge esperado → real»: si el real va muy por debajo, el modelo sobrestima su ventaja.
