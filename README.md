@@ -36,7 +36,6 @@ A paper-trading simulator acts on that comparison with fake money and shows it o
 ## See it
 
 **[Open the dashboard in your browser](https://motionforge-gamma.vercel.app/demo/quant/panel.html?lang=en)**: the real one, with nothing to install, playing three minutes of made-up data.
-That copy is an older one: it is in Spanish, and still names the source of the price there was until November. The one you run speaks both languages.
 
 <p>
 <a href="https://motionforge-gamma.vercel.app/demo/quant/panel.html?lang=en">

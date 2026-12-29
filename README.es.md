@@ -36,7 +36,6 @@ Un simulador actúa sobre esa comparación con dinero ficticio y lo enseña en u
 ## Verlo
 
 **[Abre el panel en el navegador](https://motionforge-gamma.vercel.app/demo/quant/panel.html?lang=es)**: el de verdad, sin instalar nada, con tres minutos de datos inventados.
-Esa copia es algo anterior: todavía nombra la fuente del precio que había hasta noviembre.
 
 <p>
 <a href="https://motionforge-gamma.vercel.app/demo/quant/panel.html?lang=es">
