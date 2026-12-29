@@ -31,6 +31,7 @@ ya están en `replay_labels/`.
 |---|---|---|---|
 | 2026-12-29 | El precio en vivo de Chainlink cerró el 30/11 y `paper` ya no operaba. S = centro del libro de Binance − lo que se separa del precio oficial (últimos límites de 5 min, 3 s de retraso, peso 0,5) | días de ajuste: elegido con 13–20 nov, comprobado con 20–27 nov ([`reports/gap_study.md`](../reports/gap_study.md)) | error típico de 0,46–0,53 pb, el 2 % de lo que se mueve en 5 min; mismo resultado que Polymarket en el 99,1–99,3 % |
 | 2026-12-29 | K y el resultado se piden a Gamma en una dirección distinta cada vez: guarda cada respuesta 5 min | en vivo, el 29 dic | K oficial a los ~23 s de empezar; resultado a los ~33 s de acabar (con la misma dirección, hasta 5 min después) |
+| 2026-12-29 | Ninguno: cuatro horas seguidas encendido con siete mercados y dinero ficticio, para ver que compra, confirma K y liquida sin errores | en vivo, 04:59–08:59 UTC del 29 dic | 119 mercados liquidados con el resultado oficial; 20 cortes de conexión y sigue solo; la posición que quedó a medias al parar se liquidó al abrirlo otra vez. Son días de prueba final: su P&L no se apunta ni se usa para nada |
 
 ## Replay (libros reales)
 

@@ -133,6 +133,7 @@ def test_opened_again_within_the_window_it_goes_on_with_its_position(tmp_path, o
     asyncio.run(t.run(duration_s=1.5))
     slug, pos = t.runners[0].market.slug, t.runners[0].pos
     assert pos.up > 0 and t.account.open[slug]["up_cost"] == pytest.approx(pos.up_cost)
+    assert sum("precio a batir oficial (polymarket)" in x["msg"] for x in t.log) == 1     # said once, and always
 
     again = simulator(model, tmp_path)
     r = again.runners[0]

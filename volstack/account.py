@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import json
 import time
-from dataclasses import asdict, dataclass, field, fields
+from dataclasses import dataclass, field, fields
 from pathlib import Path
 
 
@@ -35,8 +35,7 @@ class Account:
     def save(self):
         if self.path:
             Path(self.path).parent.mkdir(parents=True, exist_ok=True)
-            d = asdict(self)
-            d.pop("path")
+            d = {f.name: getattr(self, f.name) for f in fields(self) if f.name != "path"}
             tmp = Path(self.path).with_suffix(".tmp")
             tmp.write_text(json.dumps(d))
             tmp.replace(self.path)
