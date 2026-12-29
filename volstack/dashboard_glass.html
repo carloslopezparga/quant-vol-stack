@@ -575,7 +575,7 @@ section[id]{scroll-margin-top:96px}
       </div>
     </section>
   </main>
-  <footer class="foot"><span>Datos reales de Polymarket, Chainlink y Binance (solo lectura). Las compras son simuladas: no se envía ninguna orden.</span><span id="foot-rate"></span></footer>
+  <footer class="foot"><span>Datos reales de Polymarket y Binance (solo lectura). Las compras son simuladas: no se envía ninguna orden.</span><span id="foot-rate"></span></footer>
 </div>
 <div class="toasts" id="toasts" aria-live="polite"></div>
 <div class="conn glass" id="conn" role="status">Sin conexión con el simulador. Reintentando…</div>
@@ -609,7 +609,7 @@ const hhmmss = t => new Date(t*1000).toLocaleTimeString("es-ES",{hour12:false});
 const mmss = s => { s=Math.max(0,s); const m=Math.floor(s/60), r=Math.floor(s%60); return String(m).padStart(2,"0")+":"+String(r).padStart(2,"0"); };
 const esc = s => String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const winName = w => w==="5m"?"5 min":w==="15m"?"15 min":w;
-const srcName = {chainlink:"Chainlink",polymarket:"Polymarket (oficial)",binance:"Binance",binance_aprox:"Binance (aprox.)","binance-ajustado":"Binance − base",test:"test"};
+const srcName = {chainlink:"Chainlink",polymarket:"Polymarket (oficial)",binance:"Binance",binance_aprox:"Binance (aprox.)","binance-ajustado":"Binance ajustado",test:"test"};
 function svgEl(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
 function svgTxt(parent,x,y,s,attrs={}){const t=svgEl("text",Object.assign({x,y,fill:C.t3,"font-size":11,"font-family":css("--mono")},attrs),parent);t.textContent=s;return t}
 
@@ -685,7 +685,7 @@ function renderTop(){
   const rate = S.msgs.length>1 ? (S.msgs[S.msgs.length-1][1]-S.msgs[0][1])/Math.max(.25,S.msgs[S.msgs.length-1][0]-S.msgs[0][0]) : null;
   const dot = v => v===true?"ok":v===false?"bad":"wait";
   $("feeds").innerHTML =
-    `<span><i class="dot ${dot(f.binance)}"></i>Binance</span><span><i class="dot ${dot(f.chainlink)}"></i>Chainlink</span>`+
+    `<span><i class="dot ${dot(f.binance)}"></i>Binance</span><span><i class="dot ${dot(f.official)}"></i>Oficial</span>`+
     `<span><i class="dot ${dot(f.polymarket)}"></i>Polymarket</span>`+
     (f.books_ws==null?"":`<span><i class="dot ${dot(f.books_ws)}"></i>Books</span>`);
   $("foot-rate").textContent = rate!=null ? `books: ${NF[0].format(rate)} mensajes/s` : "";
@@ -915,7 +915,7 @@ function drawScene(){
 /* ---------- carriles ---------- */
 function shortStatus(st){ const s=st.status||"";
   if(/precio a batir sin|esperando el precio/.test(s)) return "esperando K oficial";
-  if(/Chainlink/.test(s)) return "Chainlink caído";
+  if(/se separa/.test(s)) return "sin precio oficial";
   if(/aún no aparece|buscando/.test(s)) return "buscando mercado";
   if(/arrancando/.test(s)) return "arrancando";
   return s.length>24 ? s.slice(0,23)+"…" : (s||"…"); }
@@ -986,7 +986,7 @@ function renderFocus(changed){
   if(st.fee_rate!=null) chips.push(`<span class="chip">comisión ${NF[0].format(st.fee_rate*100)} %</span>`);
   if(st.model) chips.push(`<span class="chip ${st.model.startsWith("BTC")&&st.asset!=="BTC"?"wait":""}">modelo ${st.model.startsWith("BTC")&&st.asset!=="BTC"?"de BTC (sin validar en "+esc(st.asset)+")":esc(st.model)}</span>`);
   if(st.books) chips.push(`<span class="chip">books ${st.books==="ws"?"websocket":"REST"}</span>`);
-  if(st.basis!=null) chips.push(`<span class="chip">Binance − Chainlink ${spx(st.basis)}</span>`);
+  if(st.basis!=null) chips.push(`<span class="chip">Binance − oficial ${spx(st.basis)}</span>`);
   if(st.status && !st.tradeable) chips.push(`<span class="chip wait">${esc(st.status)}</span>`);
   $("f-meta").innerHTML=chips.join("");
   const fS=$("f-S");

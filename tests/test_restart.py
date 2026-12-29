@@ -51,26 +51,26 @@ def offline(monkeypatch):
     async def resolution(session, slug):
         return answers.get(slug)
 
-    async def none(*a):
-        return None
+    async def nothing(*a):
+        return {}
 
     monkeypatch.setattr(paper, "fetch_binance_recent", candles)
     monkeypatch.setattr(paper.BinanceFeed, "run", trades)
     monkeypatch.setattr(paper, "fetch_market", market)
     monkeypatch.setattr(paper, "fetch_book", book)
     monkeypatch.setattr(paper, "fetch_resolution", resolution)
-    monkeypatch.setattr(paper, "fetch_price_to_beat", none)
+    monkeypatch.setattr(paper, "fetch_official_prices", nothing)
     monkeypatch.setattr(paper, "ASK_EVERY_S", 0.05)
     monkeypatch.setattr(paper, "ASK_LATER_EVERY_S", 0.05)
     return answers
 
 
 def simulator(model, folder, **kw):
-    t = paper.PaperTrader(model, StrategyConfig(min_tau_s=0, max_tau_s=1e9), out_dir=folder, use_chainlink=False,
+    t = paper.PaperTrader(model, StrategyConfig(min_tau_s=0, max_tau_s=1e9), out_dir=folder, use_official=False,
                           use_ws_books=False, port=None, start_balance=1000.0, **kw)
     for r in t.runners:
-        r._price_to_beat = lambda start, df: (PRICE, "chainlink")
-        r._spot = lambda now: (PRICE * 1.002, "chainlink")
+        r._price_to_beat = lambda start: (PRICE, "polymarket")
+        r._spot = lambda now: (PRICE * 1.002, "binance-ajustado")
     return t
 
 
@@ -137,10 +137,10 @@ def test_opened_again_within_the_window_it_goes_on_with_its_position(tmp_path, o
     again = simulator(model, tmp_path)
     r = again.runners[0]
     r.cfg.value_trades = False                # it buys nothing else: what is there is what there was
-    r._price_to_beat = lambda start, df: (PRICE * 0.9, "binance_aprox")   # now it comes in the middle of the window
+    r._price_to_beat = lambda start: (PRICE * 0.9, "binance_aprox")   # now it comes in the middle of the window
     asyncio.run(again.run(duration_s=1.5))
     assert r.market.slug == slug and (r.pos.up, r.pos.up_cost) == pytest.approx((pos.up, pos.up_cost))
-    assert (r.K, r.k_src) == (PRICE, "chainlink")
+    assert (r.K, r.k_src) == (PRICE, "polymarket")
     assert again.account.cash == pytest.approx(1000.0 - pos.up_cost)
     assert any("sigue abierta la posición de antes" in x["msg"] for x in again.log)
 
@@ -156,22 +156,17 @@ def test_opened_again_within_the_window_it_goes_on_with_its_position(tmp_path, o
 
 def test_our_own_reading_of_a_market_that_has_just_ended(tmp_path, model):
     t = paper.PaperTrader(model, StrategyConfig(), markets=[("btc", "5m")], out_dir=tmp_path, use_ws_books=False, port=None)
-    r, end = t.runners[0], 1_795_800_000
-    o = {"market": "btc-5m", "end": end, "K": 60000.0, "k_src": "chainlink"}
+    end, heard, price = 1_795_800_000, t.binance["btc"].seconds, t.official["btc"]
+    o = {"market": "btc-5m", "end": end, "K": 60000.0, "k_src": "polymarket"}
     assert t._own_result(o) == (None, None)                                 # nothing was heard
-    r.binance.price, r.binance.ts = 60050.0, end + 3.0
-    assert t._own_result(o) == (None, None)                                 # Binance alone cannot be compared with Chainlink's K
-    r.basis = 80.0                                                          # its price less what it is usually above
-    assert t._own_result(o) == (False, "estimación propia (Binance)")
-    assert t._own_result({**o, "k_src": "binance_aprox"}) == (True, "estimación propia (Binance)")
-    assert t._own_result({**o, "end": end - 300}) == (None, None)           # that price is of another moment
     for i in range(-70, 1):
-        if not -40 < i < -20:                                               # twenty seconds without hearing it
-            r.cl.ingest(end + i, 60010.0)
-    assert t._own_result(o)[1] == "estimación propia (Binance)"
-    for i in range(-40, -19):
-        r.cl.ingest(end + i, 60010.0)
-    assert t._own_result(o) == (True, "estimación propia (Chainlink)")
+        heard.ingest(end + i, 60050.0)
+    assert t._own_result(o) == (None, None)                                 # Binance alone cannot be compared with the official price
+    price.learn(end - 300, 60000.0, 60080.0)                                # which is lower than Binance
+    assert t._own_result(o) == (False, "estimación propia (Binance)")
+    assert t._own_result({**o, "k_src": "chainlink"}) == (False, "estimación propia (Binance)")     # an account of before
+    assert t._own_result({**o, "k_src": "binance_aprox"}) == (True, "estimación propia (Binance)")  # both of Binance
+    assert t._own_result({**o, "end": end - 300}) == (None, None)           # we were not listening then
     assert t._own_result({**o, "market": "doge-5m"}) == (None, None)        # a coin nobody follows
 
 

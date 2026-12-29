@@ -59,6 +59,34 @@ def test_the_last_candles_are_asked_for_by_pages(monkeypatch):
     assert len(df) == 1500 and np.array_equal(df["open"], 100.0 + np.arange(1500))
 
 
+def test_where_one_host_says_no_the_other_is_asked(monkeypatch):
+    """api.binance.com does not answer from some countries; the host of the public data does."""
+    import requests
+    asked = []
+
+    class Answer:
+        def __init__(self, ok):
+            self.ok = ok
+
+        def raise_for_status(self):
+            if not self.ok:
+                raise requests.HTTPError("451 Client Error")
+
+        def json(self):
+            return [[(T0 + s) * 1000, "1", "3", "0", str(100 + s), "9"] for s in range(3)]
+
+    def get(url, params, timeout):
+        asked.append((url.split("/")[2], params["interval"]))
+        return Answer(url == working)
+    monkeypatch.setattr(requests, "get", get)
+    working = data.BINANCE_REST[1]
+    assert data.fetch_binance_seconds(3, "BTCUSDT") == [(T0 + s + 0.999, 100.0 + s) for s in range(3)]  # its price at the end of each
+    assert asked == [("data-api.binance.vision", "1s"), ("api.binance.com", "1s")]
+    working = None
+    with pytest.raises(requests.HTTPError):
+        data.fetch_binance_seconds(3, "BTCUSDT")
+
+
 def test_the_price_of_one_contract_by_hand(capsys):
     from volstack.__main__ import main
     main(["price", "--S", "60000", "--K", "60000", "--tau", "300", "--ask-up", "0.45", "--ask-down", "0.60"])

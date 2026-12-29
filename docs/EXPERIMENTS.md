@@ -25,6 +25,13 @@ ya están en `replay_labels/`.
 | 2026-12-21 | P · defaults de `paper` (D + ventanas τ, sin BTC 15m) | 14–21 dic | 701 | +1,3 % | [−10, +12] | +26 % → +1 % | indistinguible de 0; sin el mejor día −6,5 % |
 | 2026-12-21 | P en BTC 5m + ETH 5m | 14–21 dic | 118 | +19,3 % | [−2, +36] | +32 % → +19 % | única pista; el 90 % del P&L sale de un día |
 
+## Precio en vivo (no toca las reglas de entrada)
+
+| Fecha | Cambio | Medido con | Resultado |
+|---|---|---|---|
+| 2026-12-29 | El precio en vivo de Chainlink cerró el 30/11 y `paper` ya no operaba. S = centro del libro de Binance − lo que se separa del precio oficial (últimos límites de 5 min, 3 s de retraso, peso 0,5) | días de ajuste: elegido con 13–20 nov, comprobado con 20–27 nov ([`reports/gap_study.md`](../reports/gap_study.md)) | error típico de 0,46–0,53 pb, el 2 % de lo que se mueve en 5 min; mismo resultado que Polymarket en el 99,1–99,3 % |
+| 2026-12-29 | K y el resultado se piden a Gamma en una dirección distinta cada vez: guarda cada respuesta 5 min | en vivo, el 29 dic | K oficial a los ~23 s de empezar; resultado a los ~33 s de acabar (con la misma dirección, hasta 5 min después) |
+
 ## Replay (libros reales)
 
 | Fecha | Cambio (uno solo) | Mercados | Gastado | P&L | ROI | Edge esperado → real | Conclusión |

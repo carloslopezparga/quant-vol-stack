@@ -24,7 +24,8 @@ BITSTAMP_LATEST_URL = (
     "https://raw.githubusercontent.com/ff137/bitstamp-btcusd-minute-data/"
     "main/data/updates/btcusd_bitstamp_1min_latest.csv"
 )
-BINANCE_REST = "https://api.binance.com/api/v3/klines"
+# Market data without an account: Binance has a host only for that. The other one says no from some countries.
+BINANCE_REST = ("https://data-api.binance.vision/api/v3/klines", "https://api.binance.com/api/v3/klines")
 
 
 def _finalize(df: pd.DataFrame) -> pd.DataFrame:
@@ -74,25 +75,42 @@ def load_binance_kline_files(paths: list[str | os.PathLike]) -> pd.DataFrame:
     return _finalize(pd.concat(frames))
 
 
-def fetch_binance_recent(minutes: int = 1500, symbol: str = "BTCUSDT") -> pd.DataFrame:
-    """Recent 1-min klines from Binance REST (used to warm up the live model)."""
+def _binance_rows(symbol: str, interval: str, count: int) -> list:
+    """The last `count` klines, the one in progress included."""
     import requests
 
+    def ask(params: dict) -> list:
+        for url in BINANCE_REST:
+            try:
+                r = requests.get(url, params=params, timeout=10)
+                r.raise_for_status()
+                return r.json()
+            except requests.RequestException:
+                if url == BINANCE_REST[-1]:
+                    raise
+        return []
+
     out, end = [], None
-    remaining = minutes
-    while remaining > 0:
-        params = {"symbol": symbol, "interval": "1m", "limit": min(1000, remaining)}
+    while count > len(out):
+        params = {"symbol": symbol, "interval": interval, "limit": min(1000, count - len(out))}
         if end is not None:
             params["endTime"] = end
-        r = requests.get(BINANCE_REST, params=params, timeout=10)
-        r.raise_for_status()
-        rows = r.json()
+        rows = ask(params)
         if not rows:
             break
         out = rows + out
         end = rows[0][0] - 1
-        remaining -= len(rows)
-    df = pd.DataFrame(out).iloc[:, :6]
+    return out
+
+
+def fetch_binance_recent(minutes: int = 1500, symbol: str = "BTCUSDT") -> pd.DataFrame:
+    """Recent 1-min klines from Binance REST (used to warm up the live model)."""
+    df = pd.DataFrame(_binance_rows(symbol, "1m", minutes)).iloc[:, :6]
     df.columns = ["open_time", "open", "high", "low", "close", "volume"]
     df.index = pd.to_datetime(df["open_time"].astype(np.int64), unit="ms", utc=True)
     return _finalize(df)
+
+
+def fetch_binance_seconds(seconds: int = 3000, symbol: str = "BTCUSDT") -> list[tuple[float, float]]:
+    """(time, price) at the end of each of the last seconds, as if we had been listening."""
+    return [(row[0] / 1000.0 + 0.999, float(row[4])) for row in _binance_rows(symbol, "1s", seconds)]

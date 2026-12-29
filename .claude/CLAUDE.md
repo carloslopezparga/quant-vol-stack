@@ -30,13 +30,16 @@ o `scripts\simulador.bat`. Panel en http://127.0.0.1:8765 (websocket, 4 Hz). El 
 Varios mercados a la vez con una sola cuenta: `--markets btc-15m,btc-5m,eth-15m`. Tamaño en % del
 saldo: `--max-trade-pct`, `--max-market-pct`.
 
-Precios (aprendido a las malas, nov 2026):
-- Polymarket liquida con **Chainlink** (socket RTDS). Suscribirse **sin filtro**: con filtro de símbolo
-  solo manda una foto de ~60 s y se calla.
-- Binance (USDT) va $13–$174 por encima de Chainlink BTC/USD y la diferencia se mueve en segundos.
-  Nunca mezclar Binance y Chainlink en el mismo S − K.
-- Si el simulador entra a mitad de ventana no sabe el precio a batir: no opera hasta tenerlo de
-  Chainlink o de Polymarket (`eventMetadata.priceToBeat`). `--allow-approx-k` lo desactiva.
+Precios (aprendido a las malas, nov-dic 2026):
+- Polymarket liquida con la media de 60 s de **Chainlink**. Su precio en vivo (socket RTDS) cerró el
+  30/11/2026; el sustituto (PolyBolt) pide cuenta de Polymarket y clave de Chainlink, así que **no se usa**.
+- S sale de Binance: el centro de su libro menos lo que Binance se separa del precio oficial, medido en los
+  últimos límites de 5 min (`OfficialPrice` en `feeds.py`; cuánto acierta, en `reports/gap_study.md`).
+  Chainlink va 3-4 s por detrás de Binance. Nunca restar un Binance sin corregir de una K oficial.
+- K es la oficial (`eventMetadata.priceToBeat`), que aparece unos 25 s después de empezar la ventana. Hasta
+  entonces no opera; `--allow-approx-k` lo desactiva.
+- Gamma guarda cada respuesta 5 min por dirección (CDN): lo que está a punto de cambiar se pide con un
+  parámetro distinto cada vez (`_own_address`), o se recibe la respuesta vieja.
 - Comisión taker por mercado (`feeSchedule.rate`): BTC 5 %, ETH/SOL/XRP/DOGE/BNB/HYPE 1 %.
 
 Primera vez: comprueba si llega a `https://gamma-api.polymarket.com/markets?limit=1` y a
@@ -53,10 +56,11 @@ Primera vez: comprueba si llega a `https://gamma-api.polymarket.com/markets?limi
 | `volstack/paper.py`, `account.py`, `dashboard.html` | simulador multi-mercado (4 Hz), cuenta ficticia, panel por websocket (un solo HTML, sin build). En español y en inglés: cada texto pasa por ``_`…` `` y su inglés va en el bloque `en` del mismo archivo; una prueba avisa de lo que falte |
 | `volstack/demo.py`, `dashboard_glass.html` | el panel con datos inventados (`python -m volstack demo --speed 10`, puerto 8766); el panel anterior, servido en `/glass` |
 | `scripts/record_demo.py` | graba el modo demo para poner el panel en una web sin servidor (`panel.html` + `frames.json.gz`); el panel la reproduce si lleva `data-replay` |
-| `volstack/feeds.py` | Binance (velas para el HAR) y `ChainlinkHub` (S, K y liquidación) |
+| `volstack/feeds.py` | Binance (velas para el HAR y centro del libro) y `OfficialPrice` (cuánto se separa del precio que liquida) |
 | `volstack/polymarket.py` | mercados (Gamma), `BookStream` (books por websocket), resolución y precio a batir oficial |
 | `volstack/replay.py` | estrategia contra los order books grabados (dataset de Hugging Face); mismas reglas que `paper` |
 | `scripts/edge_study.py`, `scripts/holdout.py` | estudio de edge (días de ajuste) y validación con las reglas congeladas sobre días nuevos |
+| `scripts/gap_study.py` | cuánto se acerca Binance, corregido, al precio oficial: retraso, peso y error (`reports/gap_study.md`) |
 | `scripts/gamma_labels.py`, `replay_labels/` | etiquetas de Gamma para `replay`: inicio, tokens Up/Down, comisión, precio a batir, resultado |
 | `volstack/backtest.py`, `report.py` | backtest walk-forward de calibración + informe HTML |
 | `scripts/make_readme_assets.py` | regenera las imágenes del README |

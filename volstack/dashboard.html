@@ -717,7 +717,7 @@ body::after{content:"";position:fixed;inset:0;z-index:50;pointer-events:none;
 "Sin conexión con el simulador · reintentando":"No connection to the simulator · retrying",
 "MODO DEMO · DATOS INVENTADOS · NADA DE ESTO ES REAL":"DEMO MODE · MADE-UP DATA · NONE OF THIS IS REAL",
 "ESPERANDO EVENTOS":"WAITING FOR EVENTS",
-"PRECIO CHAINLINK = EL DE LIQUIDACIÓN":"CHAINLINK PRICE = THE ONE THAT SETTLES",
+"PRECIO = BINANCE − LO QUE SE SEPARA DEL OFICIAL":"PRICE = BINANCE − ITS GAP WITH THE OFFICIAL ONE",
 "FAIR P = DISTANCIA A K ENTRE VOLATILIDAD":"FAIR P = DISTANCE TO K OVER VOLATILITY",
 "VOLATILIDAD HAR · RV 1 / 5 / 15 MIN":"HAR VOLATILITY · RV 1 / 5 / 15 MIN",
 "COLAS STUDENT-T":"STUDENT-T TAILS",
@@ -961,13 +961,14 @@ body::after{content:"";position:fixed;inset:0;z-index:50;pointer-events:none;
 "buscando el mercado de esta ventana":"looking for this window's market",
 "el mercado de esta ventana aún no aparece":"this window's market is not listed yet",
 "esperando el precio a batir":"waiting for the price to beat",
-"sin precio reciente de Chainlink ni de Binance":"no recent price from Chainlink or Binance",
+"sin precio reciente de Binance":"no recent price from Binance",
 "faltan velas de Binance: pidiéndolas":"candles from Binance are missing: asking for them",
 "quedaron posiciones abiertas de la otra vez: {} por ${}":"positions left open last time: {} for ${}",
 "sigue abierta la posición de antes: ${}":"the position from before is still open: ${}",
 "el reloj de este ordenador va {} s respecto al de Binance: ponlo en hora":"this computer's clock is {} s off Binance's: set it right",
-"precio a batir sin confirmar (entré a mitad de ventana)":"price to beat not confirmed (it started mid-window)",
-"Chainlink caído y sin base medida: S y K no son comparables":"Chainlink is down and there is no measured basis: S and K cannot be compared",
+"esperando el precio a batir oficial":"waiting for the official price to beat",
+"no sé cuánto se separa Binance del precio oficial: S y K no son comparables":"it is not known how far Binance is from the official price: S and K cannot be compared",
+"Binance va {} % respecto al precio oficial, con un error típico de {} %":"Binance is {} % off the official price, with a typical error of {} %",
 "sin velas de Binance: {}":"no candles from Binance: {}",
 "desactivado: sin velas de Binance ({})":"switched off: no candles from Binance ({})",
 "no llego a la API de Polymarket ({})":"Polymarket's API is out of reach ({})",
@@ -1034,7 +1035,7 @@ const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&g
 const mkName=st=>`${st.asset||"—"} ${String(st.window||"").toUpperCase()}`;
 const shortKey=k=>{const [a,w]=String(k).split("-");return `${a.toUpperCase()}-${parseInt(w)||w||""}`};
 const slugId=s=>{const x=String(s||"").split("-").pop();return /^\d{6,}$/.test(x)?x.slice(-5):x.replace(/^demo/,"D")};
-const srcName={chainlink:"CHAINLINK",polymarket:"POLYMARKET",binance:"BINANCE",binance_aprox:"BINANCE ≈","binance-ajustado":"BINANCE−BASE",test:"TEST"};
+const srcName={chainlink:"CHAINLINK",polymarket:"POLYMARKET",binance:"BINANCE",binance_aprox:"BINANCE ≈","binance-ajustado":"BINANCE − GAP",test:"TEST"};
 function rgba(hex,a){const n=parseInt(hex.slice(1),16);return`rgba(${n>>16&255},${n>>8&255},${n&255},${Math.max(0,Math.min(1,a)).toFixed(3)})`}
 function setT(id,t){const e=typeof id==="string"?$(id):id;if(e.__t!==t){e.__t=t;e.textContent=t}}
 function setH(id,h){const e=typeof id==="string"?$(id):id;if(e.__h!==h){e.__h=h;e.innerHTML=h}}
@@ -1146,12 +1147,12 @@ function parseLog(msg){msg=String(msg);let key="",body=msg;const mm=/^\[([^\]]+)
 /* ----------------------------------------------- cabecera, feed, mercados */
 function renderHeader(){
   const f=S.feeds||{},dot=v=>v===true?"ok":v===false?"bad":"wait";
-  setH("feeds",`<span><i class="dot ${dot(f.binance)}"></i>BIN</span><span><i class="dot ${dot(f.chainlink)}"></i>CL</span><span><i class="dot ${dot(f.polymarket)}"></i>POLY</span>`+(f.books_ws==null?"":`<span><i class="dot ${dot(f.books_ws)}"></i>BOOKS</span>`));
+  setH("feeds",`<span><i class="dot ${dot(f.binance)}"></i>BIN</span><span><i class="dot ${dot(f.official)}"></i>GAP</span><span><i class="dot ${dot(f.polymarket)}"></i>POLY</span>`+(f.books_ws==null?"":`<span><i class="dot ${dot(f.books_ws)}"></i>BOOKS</span>`));
   $("h-demo").hidden=S.mode!=="demo";
   const sts=S.order.map(k=>S.mk.get(k).state);
   setT("h-assets",`${_("CRIPTO")} ${[...new Set(sts.map(s=>String(s.window).toUpperCase()))].sort().join(" / ")} · ${[...new Set(sts.map(s=>s.asset))].join(" ")}`);
   const st=F0()?.state||{};
-  setT("hs-asset",st.asset||"—");setT("hs-src",srcName[st.s_src]||"SPOT");setC("hs-src","src"+(st.s_src&&st.s_src!=="chainlink"?" w":""));
+  setT("hs-asset",st.asset||"—");setT("hs-src",srcName[st.s_src]||"SPOT");setC("hs-src","src"+(st.s_src==="binance"?" w":""));
   setT("hs-S",st.S!=null?"$"+px(st.S):"—");
   setT("hs-fair",cents(st.p_up,1));setT("hs-mid",st.mid_up!=null?cents(st.mid_up,1):st.start?_("vacío"):"—");
   const hb=bestEdge(st),hme=st.min_edge??S.cfg?.min_edge??0;
@@ -1172,7 +1173,7 @@ function renderFeed(){
 let footDone="";
 function renderFoot(){
   const assets=[...new Set(S.order.map(k=>S.mk.get(k).state.asset))].join(" / ");if(assets===footDone)return;footDone=assets;
-  const items=[assets+" · 5M + 15M UP / DOWN",_("PRECIO CHAINLINK = EL DE LIQUIDACIÓN"),_("FAIR P = DISTANCIA A K ENTRE VOLATILIDAD"),_("VOLATILIDAD HAR · RV 1 / 5 / 15 MIN"),_("COLAS STUDENT-T"),_("COMISIÓN TAKER DESCONTADA"),_("PAPER · SIN ÓRDENES REALES")].map(s=>`<span>${esc(s)}</span>`).join("");
+  const items=[assets+" · 5M + 15M UP / DOWN",_("PRECIO = BINANCE − LO QUE SE SEPARA DEL OFICIAL"),_("FAIR P = DISTANCIA A K ENTRE VOLATILIDAD"),_("VOLATILIDAD HAR · RV 1 / 5 / 15 MIN"),_("COLAS STUDENT-T"),_("COMISIÓN TAKER DESCONTADA"),_("PAPER · SIN ÓRDENES REALES")].map(s=>`<span>${esc(s)}</span>`).join("");
   const el=$("foot");el.innerHTML=items+items;el.style.setProperty("--dur","70s");el.classList.add("run");
 }
 function setFocus(k){if(!S.mk.has(k))return;S.focus=k;renderAll()}

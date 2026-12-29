@@ -98,7 +98,7 @@ def cmd_paper(args):
     pct = (args.max_trade_pct, args.max_market_pct)
     run_paper(args.model, _cfg(args), markets=markets, scale=args.scale, tau_ranges=tau,
               per_asset_models=args.per_asset_models,
-              out_dir=args.out, record=args.record, use_chainlink=not args.no_chainlink,
+              out_dir=args.out, record=args.record, use_official=not args.no_official,
               duration_s=args.duration, start_balance=args.balance, reset_balance=args.reset_balance,
               port=None if args.no_dashboard else args.port, open_browser=args.open,
               use_ws_books=not args.no_ws_books, strict_k=not args.allow_approx_k,
@@ -189,7 +189,8 @@ def main(argv=None):
                    help="operar aunque el precio a batir sea aproximado (entrada a mitad de ventana)")
     p.add_argument("--no-ws-books", action="store_true", help="leer los books por REST (1/s) en vez de websocket")
     p.add_argument("--out", default="runs"); p.add_argument("--record", action="store_true")
-    p.add_argument("--no-chainlink", action="store_true")
+    p.add_argument("--no-official", "--no-chainlink", action="store_true",
+                   help="sin el precio oficial de Polymarket: solo mira, no opera (salvo con --allow-approx-k)")
     p.add_argument("--balance", type=float, default=1000.0, help="saldo ficticio inicial (solo al crear la cuenta)")
     p.add_argument("--reset-balance", action="store_true", help="borra la cuenta ficticia y empieza de cero")
     p.add_argument("--port", type=int, default=8765, help="puerto del panel (http://127.0.0.1:PUERTO)")

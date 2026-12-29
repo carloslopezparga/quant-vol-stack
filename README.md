@@ -93,7 +93,7 @@ use `replay` with the recorded books ([polydata5/polymarket-updown-5m-ws](https:
 - **Volatility** (`volstack/har.py`). One HAR regression per horizon (1–14 min) on log variance, Duan smearing; default lags 1, 5, 15, 60, 240, 1440 min + hour-of-day.
 - **Pricing** (`volstack/pricing.py`, `model.py`). Student-t with tail ν and scale c fitted per horizon; settlement is a 60 s TWAP → `prob_up`.
 - **Fees and entry** (`volstack/fees.py`, `strategy.py`). Taker fee `rate·p·(1−p)` from the market's `feeSchedule`; value and pair-lock rules; fractional Kelly with per-trade and per-market caps.
-- **Market data (read-only)** (`volstack/feeds.py`, `polymarket.py`). Chainlink (the price Polymarket settles on), Binance bars, Polymarket markets, books by websocket, resolution.
+- **Market data (read-only)** (`volstack/feeds.py`, `polymarket.py`). Binance's trades and book, Polymarket's markets, books by websocket and results. The live price of Chainlink, which settles, asks for an account since 30 November 2026, so it is worked out from Binance: its [typical error](reports/gap_study.md) is 0.5 basis points.
 - **Simulator** (`volstack/paper.py`, `account.py`, `dashboard.html`). All markets at 4 Hz, fills against the book, one fake-money account, dashboard over websocket.
 - **Evaluation** (`volstack/backtest.py`, `report.py`, `replay.py`). Walk-forward backtest with HTML report; replay against recorded order books.
   [A test](tests/test_backtest.py) rewrites every price after a given minute and checks that no decision before it moves.

@@ -110,7 +110,7 @@ class DemoRunner(MarketRunner):
             "key": self.key, "asset": self.asset.upper(), "window": self.window, "status": "operando",
             "tradeable": True, "slug": self.slug, "question": f"{self.asset.upper()} Up or Down · DEMO {self.n}",
             "start": start, "end": end, "tau": round(tau, 2), "S": _r(self.S, digits), "K": _r(self.K, digits),
-            "s_src": "chainlink", "k_src": "chainlink", "basis": None, "p_up": round(p, 4),
+            "s_src": "binance-ajustado", "k_src": "polymarket", "basis": None, "p_up": round(p, 4),
             "ask_up": ua[0][0] if ua else None, "bid_up": ub[0][0] if ub else None,
             "ask_dn": da[0][0] if da else None, "bid_dn": db[0][0] if db else None,
             "edge_up": _r(eu), "edge_dn": _r(ed), "fee_rate": self.fee, "books": "ws",
@@ -143,7 +143,7 @@ class DemoRunner(MarketRunner):
         self.n += 1
         self.cur_start, self.pos = start, Position()
         self.K = self.S
-        self.k_src = "chainlink"
+        self.k_src = "polymarket"
         self.slug = f"{self.asset}-updown-{self.window}-demo{self.n}"
         self._mkt = type("M", (), {"slug": self.slug})()
         self._archive()
@@ -160,7 +160,7 @@ class DemoTrader(PaperTrader):
         cfg = StrategyConfig(min_edge=0.03, max_trade_usd=balance * 0.01, max_market_usd=balance * 0.03)
         # a made-up day is not worth keeping: its files go when it ends
         self._dir = tempfile.TemporaryDirectory(prefix="volstack_demo_", ignore_cleanup_errors=True)
-        super().__init__(None, cfg, markets=markets, out_dir=self._dir.name, use_chainlink=False, use_ws_books=False,
+        super().__init__(None, cfg, markets=markets, out_dir=self._dir.name, use_official=False, use_ws_books=False,
                          start_balance=balance, reset_balance=True, port=port, open_browser=open_browser)
         rng = random.Random(seed)
         self.runners = [DemoRunner(self, a, w, speed, rng) for a, w in self.markets]
@@ -168,7 +168,7 @@ class DemoTrader(PaperTrader):
 
     def feeds(self) -> dict:
         self._msgs += random.randint(600, 900)
-        return {"binance": True, "chainlink": True, "polymarket": True, "polymarket_error": None,
+        return {"binance": True, "official": True, "polymarket": True, "polymarket_error": None,
                 "books_ws": True, "book_msgs": self._msgs}
 
     def demo_tick(self, now: float):
