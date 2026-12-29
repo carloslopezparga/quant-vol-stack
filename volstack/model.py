@@ -7,7 +7,7 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 
-from .features import cumsum0, minute_variance, settlement_proxy
+from .features import minute_variance, settlement_proxy
 from .har import HARModel, HARSpec
 from .pricing import TCalibration, fit_t, p_up_vec, twap_effective_variance
 

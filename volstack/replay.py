@@ -35,7 +35,7 @@ import pandas as pd
 from .features import minute_variance
 from .model import VolStackModel
 from .pricing import twap_expected_log
-from .strategy import DOWN, UP, Book, LiquidityLedger, Position, StrategyConfig, decide, execute
+from .strategy import UP, Book, LiquidityLedger, Position, StrategyConfig, decide, execute
 
 # Polymarket taker fee rate (feeSchedule.rate) seen on Gamma for the Up/Down markets: 0.01 on every
 # coin from at least 2026-11-13, BTC 0.05 from 2026-11-20 16:15 UTC. Earlier days are not known here:
@@ -150,7 +150,7 @@ def replay_day(clob_path, rtds_path, bars: pd.DataFrame, model: VolStackModel, c
     books = Books()
     markets = defaultdict(lambda: {"assets": set(), "first": None})
     corr = defaultdict(list)  # asset -> [(mid, chainlink)]
-    twap = rtds["twap60"] if "twap60" in rtds else None
+    twap = rtds.get("twap60")
     positions, pending, fills, k_of, cfg_of = {}, [], [], {}, {}
     ledger = LiquidityLedger()
     grid_t = last_frame = None

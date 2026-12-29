@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 import time
 from collections import deque
@@ -21,6 +22,25 @@ BINANCE_WS = [
     "wss://stream.binance.com:9443/ws/{sym}@aggTrade",
 ]
 RTDS_WS = "wss://ws-live-data.polymarket.com"
+SILENCE_S = 20.0   # a socket that says nothing for this long is dead (the computer slept, the wifi changed)
+RETRY_S = 2.0
+
+
+async def keep_awake(ws, every_s: float):
+    """The text PING that Polymarket's sockets want. It ends quietly with the connection: whoever
+    is reading from it is the one that tells."""
+    with contextlib.suppress(Exception):
+        while True:
+            await asyncio.sleep(every_s)
+            await ws.send("PING")
+
+
+async def hear(ws) -> str:
+    """The next message of a socket that never stays quiet for long. If it does, it is given up."""
+    try:
+        return await asyncio.wait_for(ws.recv(), SILENCE_S)
+    except TimeoutError:
+        raise ConnectionError(f"nothing heard for {SILENCE_S:.0f} s") from None
 
 
 class BinanceFeed:
@@ -30,18 +50,33 @@ class BinanceFeed:
         self.ts: float = 0.0
         self.bars: deque = deque(maxlen=max_bars)  # (minute_open_ts, o, h, l, c, v)
         self._cur = None
+        self._whole = True      # the minute in progress has been heard from its first second
+        self._joining = False   # connected, and no trade yet
+        self.heard = 0          # trades on this connection...
+        self.lag = 0.0          # ...and the smallest (our clock - trade time): the network, or a clock that is off
         self.connected = False
+
+    def _join(self):
+        """A connection opens in the middle of a minute: that candle, and the one we were hearing
+        when the last connection fell, would be missing trades. Neither is kept (`PaperTrader`
+        asks Binance for the minutes that are missing)."""
+        self._whole, self._joining, self.heard = False, True, 0
 
     def _on_trade(self, ts: float, p: float, q: float):
         self.price, self.ts = p, ts
+        late = time.time() - ts
+        self.lag = min(self.lag, late) if self.heard else late
+        self.heard += 1
         minute = int(ts // 60 * 60)
         if self._cur is None or minute > self._cur[0]:
-            if self._cur is not None:
+            if self._cur is not None and self._whole:
                 self.bars.append(tuple(self._cur))
             self._cur = [minute, p, p, p, p, q]
+            self._whole = not self._joining
         else:
             c = self._cur
             c[2], c[3], c[4], c[5] = max(c[2], p), min(c[3], p), p, c[5] + q
+        self._joining = False
 
     async def run(self):
         import websockets
@@ -51,21 +86,22 @@ class BinanceFeed:
             url = BINANCE_WS[i % len(BINANCE_WS)].format(sym=self.symbol)
             try:
                 async with websockets.connect(url, ping_interval=20) as ws:
+                    self._join()
                     self.connected = True
                     async for msg in ws:
                         d = json.loads(msg)
                         self._on_trade(d["T"] / 1000.0, float(d["p"]), float(d["q"]))
             except Exception as e:  # noqa: BLE001
-                self.connected = False
                 print(f"[binance] {type(e).__name__}: {e}; reconnecting")
                 i += 1
-                await asyncio.sleep(2)
+            self.connected = False
+            await asyncio.sleep(RETRY_S)  # also after a clean close (Binance hangs up once a day)
 
 
 class ChainlinkSeries:
     """Chainlink prices of one symbol (e.g. "btc/usd"), fed by ChainlinkHub."""
 
-    def __init__(self, symbol: str, keep_s: int = 3600, hub: "ChainlinkHub | None" = None):
+    def __init__(self, symbol: str, keep_s: int = 3600, hub: ChainlinkHub | None = None):
         self.symbol = symbol
         self.hist: deque = deque(maxlen=keep_s * 2)  # (ts, price), ascending
         self.price: float | None = None
@@ -92,9 +128,17 @@ class ChainlinkSeries:
                 break
         return best
 
-    def average(self, t0: float, t1: float) -> float | None:
-        xs = [p for ts, p in self.hist if t0 <= ts <= t1]
-        return sum(xs) / len(xs) if xs else None
+    def average(self, t0: float, t1: float, max_gap: float | None = None) -> float | None:
+        """Mean of the prints in [t0, t1]. With `max_gap`, None if we were deaf for longer than
+        that at any point of it: half a minute is not the average of the minute."""
+        pts = [(ts, p) for ts, p in self.hist if t0 <= ts <= t1]
+        if not pts:
+            return None
+        if max_gap is not None:
+            ts = [t0, *(t for t, _ in pts), t1]
+            if max(b - a for a, b in zip(ts, ts[1:])) > max_gap:
+                return None
+        return sum(p for _, p in pts) / len(pts)
 
     def ingest(self, ts: float, v: float):
         if not self.hist or ts > self.hist[-1][0]:
@@ -150,15 +194,10 @@ class ChainlinkHub:
                 async with websockets.connect(RTDS_WS, ping_interval=None, max_size=None) as ws:
                     await ws.send(json.dumps({"action": "subscribe", "subscriptions": subs}))
                     self.connected = True
-
-                    async def heartbeat():
-                        while True:
-                            await asyncio.sleep(5)
-                            await ws.send("PING")
-
-                    hb = asyncio.create_task(heartbeat())
+                    hb = asyncio.create_task(keep_awake(ws, 5))
                     try:
-                        async for msg in ws:
+                        while True:
+                            msg = await hear(ws)
                             if not msg or msg[0] != "{":
                                 continue
                             d = json.loads(msg)

@@ -356,7 +356,6 @@ def ts(t) -> str:
 
 def write_report(c: dict):
     p1 = lambda v: f"{100 * v:.1f}%"  # noqa: E731
-    f3 = lambda v: f"{v:.3f}"  # noqa: E731
     fm = {"P&L $": es.usd, "P&L/$": es.pct, "acierto": p1, "esperado": es.pct, "real/esperado": lambda v: f"{v:.2f}",
           "P(ROI≤0) hora": lambda v: f"{v:.3f}"}
     rf = {"P&L/$": es.pct, "P&L/$ sin el mejor día": es.pct, "op/día": lambda v: f"{v:.0f}", "$ apostado/día": lambda v: f"{v:,.0f}", "P&L/día medio $": es.usd,

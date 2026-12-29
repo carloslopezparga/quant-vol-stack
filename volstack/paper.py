@@ -16,8 +16,9 @@ Liquidity we take is treated as gone and comes back with a half-life, so a big
 fake balance cannot take the same resting size over and over.
 
 The virtual account lives in runs/account.json and carries over between runs
-(--reset-balance starts again). A live dashboard is pushed over a websocket to
-http://127.0.0.1:8765.
+(--reset-balance starts again), open positions included: what was bought before
+closing the program is settled with Polymarket's result when it opens again. A live
+dashboard is pushed over a websocket to http://127.0.0.1:8765.
 """
 from __future__ import annotations
 
@@ -56,6 +57,15 @@ K_TRUSTED = ("chainlink", "polymarket")
 # Polymarket's priceToBeat / finalPrice are a ~60 s Chainlink average up to the boundary, not
 # the spot at it (edge study: spot is off by ~$30 on BTC, the 60 s average by <1 bp).
 K_AVG_S = 60.0
+MAX_DEAF_S = 10.0      # an average of Chainlink with a longer silence inside is not used
+MAX_PRICE_AGE_S = 5.0  # nothing is bought on an older price
+CANDLE_GRACE_S = 10.0  # time that the candle of a minute has to arrive after its end
+CANDLES_NEEDED = 60    # the last completed minutes that must all be there to trade
+REFILL_EVERY_S = 20.0  # missing candles are asked for at most this often
+CLOCK_OFF_S = 3.0      # difference with Binance's clock from which it is worth saying
+ASK_EVERY_S = 10.0     # how often Polymarket is asked for the result of a market that has ended...
+OWN_RESULT_AFTER = 60  # ...how many times before settling with our own reading of it...
+ASK_LATER_EVERY_S = 60.0  # ...and how often from there on, when we have no reading
 DEFAULT_MARKETS = "btc-5m,eth-5m,sol-5m,xrp-5m,eth-15m,sol-15m,xrp-15m"
 DEFAULT_TAU = {"5m": (60.0, 240.0), "15m": (60.0, 360.0)}
 
@@ -80,7 +90,7 @@ class CsvLog:
     def __init__(self, path: Path, fields: list[str]):
         self.path, self.fields = path, fields
         new = not path.exists()
-        self.f = open(path, "a", newline="")
+        self.f = open(path, "a", newline="", encoding="utf-8")  # noqa: SIM115  (open while the simulator runs)
         self.w = csv.DictWriter(self.f, fieldnames=fields, extrasaction="ignore")
         if new:
             self.w.writeheader()
@@ -101,7 +111,7 @@ def _r(x, n=4):
 class MarketRunner:
     """One recurring market (asset x window), e.g. btc-15m."""
 
-    def __init__(self, eng: "PaperTrader", asset: str, window: str, model: VolStackModel, model_name: str):
+    def __init__(self, eng: PaperTrader, asset: str, window: str, model: VolStackModel, model_name: str):
         self.eng, self.asset, self.window = eng, asset, window
         self.key = f"{asset}-{window}"
         self.W = WINDOW_S[window]
@@ -152,6 +162,16 @@ class MarketRunner:
             df = self.hist_bars
         return df
 
+    @staticmethod
+    def _missing(df: pd.DataFrame, now: float, n: int) -> int:
+        """How many of the last `n` completed minutes have no candle."""
+        last = pd.Timestamp(int((now - CANDLE_GRACE_S) // 60 * 60) - 60, unit="s", tz="UTC")
+        return n - int(((df.index > last - pd.Timedelta(minutes=n)) & (df.index <= last)).sum())
+
+    def refilled(self, bars: pd.DataFrame):
+        self.hist_bars = bars
+        self._feat_cache = (None, None)
+
     def _features(self):
         df = self._bars_df()
         key = df.index[-1]
@@ -189,7 +209,7 @@ class MarketRunner:
         then (that is how Polymarket sets it), else (Binance open, approximate)."""
         cl = self.cl
         if cl is not None and cl.covers(start - K_AVG_S) and cl.ts >= start:
-            p = cl.average(start - K_AVG_S - 0.5, start - 0.5)  # prints in [start-60, start)
+            p = cl.average(start - K_AVG_S - 0.5, start - 0.5, MAX_DEAF_S)  # prints in [start-60, start)
             if p is not None:
                 return p, "chainlink"
         t = pd.Timestamp(start, unit="s", tz="UTC")
@@ -211,7 +231,11 @@ class MarketRunner:
             return b - self.basis, "binance-ajustado"
         return b, "binance"
 
-    def _tradeable(self, s_src) -> tuple[bool, str]:
+    def _tradeable(self, s_src, now, df) -> tuple[bool, str]:
+        if s_src != "chainlink" and now - self.binance.ts > MAX_PRICE_AGE_S:
+            return False, "sin precio reciente de Chainlink ni de Binance"
+        if self._missing(df, now, CANDLES_NEEDED):
+            return False, "faltan velas de Binance: pidiéndolas"
         if self.k_src in K_TRUSTED and s_src == "binance":
             return False, "Chainlink caído y sin base medida: S y K no son comparables"
         if self.k_src == "binance_aprox" and self.eng.strict_k:
@@ -235,11 +259,29 @@ class MarketRunner:
             self._rest_books = (now, bu, bd)
         return bu, bd, "rest"
 
+    def _write_down(self):
+        """The position of this window, as the account keeps it until it is settled."""
+        m, pos = self.market, self.pos
+        edge, fills = self.fill_edges.get(m.slug, (0.0, 0))
+        self.eng.account.hold(m.slug, market=self.key, end=m.end_ts, K=self.K, k_src=self.k_src, up=pos.up,
+                              up_cost=pos.up_cost, dn=pos.dn, dn_cost=pos.dn_cost, edge=edge, fills=fills)
+
+    def _resume(self):
+        """The program was closed and opened again within the same window: its position is still there."""
+        o = self.eng.account.open.get(self.market.slug)
+        if o is None or self.pos.spent > 0:
+            return
+        self.pos = Position(o["up"], o["up_cost"], o["dn"], o["dn_cost"])
+        self.fill_edges[self.market.slug] = (o["edge"], o["fills"])
+        if o["k_src"] in K_TRUSTED:
+            self.K, self.k_src = o["K"], o["k_src"]
+        self.eng.say(f"[{self.key}] sigue abierta la posición de antes: ${self.pos.spent:,.2f}")
+
     def _roll(self, start, session):
         m, pos = self.market, self.pos
         if m is not None and pos is not None and pos.spent > 0:
-            self.eng.pending[m.slug] = {"pos": pos, "est": None, "key": self.key}
-            asyncio.create_task(self.eng._settle(session, self, m, pos, self.K))
+            self._write_down()  # the price to beat may have been confirmed after buying
+            self.eng.start_settlement(session, m.slug)
         if m is not None and self.eng.books is not None:
             old = [m.up_token, m.down_token]
             asyncio.get_running_loop().call_later(30, self.eng.books.forget, old)
@@ -277,11 +319,11 @@ class MarketRunner:
                 self.state["status"] = "el mercado de esta ventana aún no aparece"
                 return
             self.market = m
-            if m.fees_enabled:
-                self.cfg.fee_rate, self.cfg.fee_exponent = m.fee_rate, m.fee_exponent
+            self.cfg.fee_rate, self.cfg.fee_exponent = (m.fee_rate if m.fees_enabled else 0.0), m.fee_exponent
             if eng.books is not None:
                 eng.books.watch([m.up_token, m.down_token])
-            eng.say(f"[{self.key}] nuevo mercado {m.slug} · comisión {m.fee_rate:.0%}")
+            eng.say(f"[{self.key}] nuevo mercado {m.slug} · comisión {self.cfg.fee_rate:.0%}")
+            self._resume()
         m = self.market
         X, df = self._features()
         if self.K is None or self.k_src not in K_TRUSTED + ("test",):
@@ -318,10 +360,11 @@ class MarketRunner:
         except Exception as e:  # noqa: BLE001
             eng.poly_ok, eng.poly_err = False, f"order book: {type(e).__name__}: {e}"
             return
-        ok, why = self._tradeable(s_src)
+        ok, why = self._tradeable(s_src, now, df)
         cfg = self.cfg
         equity = eng.equity(p_by_key={self.key: p})
         cfg.bankroll = max(equity, 0.0)  # Kelly sizes on current (fake) equity
+        bought = False
         if ok:
             for order in decide(p, bu, bd, self.pos, tau_s, now, cfg, cash=eng.account.cash):
                 tok, bk = (m.up_token, bu) if order.side == "UP" else (m.down_token, bd)
@@ -338,6 +381,9 @@ class MarketRunner:
                 e, n = self.fill_edges.get(m.slug, (0.0, 0))
                 self.fill_edges[m.slug] = (e + fill.edge * fill.shares, n + 1)
                 eng.on_fill(self, m, fill, tau_s, now)
+                bought = True
+        if bought:
+            self._write_down()
         rate, expo = cfg.fee_rate, cfg.fee_exponent
         eu = p - float(all_in_cost(bu.best_ask, rate, expo)) if bu.best_ask else None
         ed = (1 - p) - float(all_in_cost(bd.best_ask, rate, expo)) if bd.best_ask else None
@@ -432,7 +478,7 @@ class PaperTrader:
         tag = f" ×{scale:g}" if scale != 1 else ""
         self.runners = [MarketRunner(self, a, w, models.get(a, model), ("propio" if a in models else "BTC") + tag)
                         for a, w in self.markets]
-        self.record = gzip.open(self.out / "books.jsonl.gz", "at") if record else None
+        self.record = gzip.open(self.out / "books.jsonl.gz", "at") if record else None  # noqa: SIM115
         self.ticks = CsvLog(self.out / "ticks.csv", ["ts", "market", "slug", "tau_s", "S", "K", "src", "p_up",
                                                      "ask_up", "ask_dn", "edge_up", "edge_dn"])
         self.fills = CsvLog(self.out / "fills.csv", ["ts", "market", "slug", "side", "shares", "avg_price", "fee",
@@ -440,6 +486,9 @@ class PaperTrader:
         self.settles = CsvLog(self.out / "settlements.csv", ["market", "slug", "K", "up_won", "source", "up", "dn",
                                                              "spent", "pnl", "cash"])
         self.pending: dict = {}
+        self._tasks: set = set()      # the loop alone does not keep a task from being collected
+        self._asked: dict = {}        # asset -> when its missing candles were asked for
+        self._clock_told = False
         self.started = time.time()
         self.poly_ok, self.poly_err = None, None
         self.fill_log: deque = deque(maxlen=200)
@@ -464,7 +513,8 @@ class PaperTrader:
 
     def equity(self, p_by_key: dict | None = None) -> float:
         """Cash + open positions marked at the market mid (the model's own price only
-        when the book is empty), + pending settlements at their estimate or cost."""
+        when the book is empty), + pending settlements at their estimate or cost,
+        + what another run left open and has not been settled yet, at cost."""
         v = self.account.cash
         for r in self.runners:
             mark = r.state.get("mid_up")
@@ -473,7 +523,17 @@ class PaperTrader:
             v += r._open_value(mark)
         for item in self.pending.values():
             v += item["est"] if item["est"] is not None else item["pos"].spent
-        return v
+        return v + sum(o["up_cost"] + o["dn_cost"] for o in self._left_open().values())
+
+    def _left_open(self) -> dict:
+        """Positions written in the account that no runner holds and nobody is settling yet."""
+        held = {r.market.slug for r in self.runners if r.market is not None and r.pos is not None and r.pos.spent > 0}
+        return {s: o for s, o in self.account.open.items() if s not in held and s not in self.pending}
+
+    def _pending_view(self) -> list:
+        return [*({"slug": s, "market": v["key"], "spent": _r(v["pos"].spent, 2)} for s, v in self.pending.items()),
+                *({"slug": s, "market": o["market"], "spent": _r(o["up_cost"] + o["dn_cost"], 2)}
+                  for s, o in self._left_open().items())]
 
     def on_fill(self, r: MarketRunner, m, fill, tau_s, now):
         row = {"ts": now, "market": r.key, "slug": m.slug, "tau_s": round(tau_s, 1), **asdict(fill)}
@@ -511,7 +571,7 @@ class PaperTrader:
             "type": "full", "mode": self.mode, "now": time.time(), "started": self.started, "seq": self._seq,
             "feeds": self.feeds(), "cfg": self._cfg_view(), "account": self._account_view(),
             "markets": [r.view() for r in self.runners],
-            "pending": [{"slug": k, "market": v["key"], "spent": _r(v["pos"].spent, 2)} for k, v in self.pending.items()],
+            "pending": self._pending_view(),
             "equity": list(self.equity_hist), "equity_curve": self.account.equity_curve[-500:],
             "fills": list(self.fill_log)[-200:], "settlements": self.account.settled[-SETTLED_SENT:],
             "log": list(self.log)[-80:],
@@ -548,8 +608,7 @@ class PaperTrader:
             cur["log"] = logs[-1]["id"]
         out = {"type": "delta", "now": time.time(), "feeds": self.feeds(), "account": self._account_view(),
                "markets": mk, "equity": eq, "fills": fills, "log": logs,
-               "pending": [{"slug": k, "market": v["key"], "spent": _r(v["pos"].spent, 2)}
-                           for k, v in self.pending.items()]}
+               "pending": self._pending_view()}
         n = len(self.account.settled)
         if n != cur.get("settled"):
             cur["settled"] = n
@@ -599,8 +658,13 @@ class PaperTrader:
         app.router.add_get("/ws", ws_handler)
         runner = web.AppRunner(app, access_log=None)
         await runner.setup()
-        await web.TCPSite(runner, "127.0.0.1", self.port).start()
         url = f"http://127.0.0.1:{self.port}"
+        try:
+            await web.TCPSite(runner, "127.0.0.1", self.port).start()
+        except OSError as e:  # two simulators on one account would write over each other
+            await runner.cleanup()
+            raise SystemExit(f"El puerto {self.port} está ocupado: ¿tienes ya el simulador abierto en {url}? "
+                             "Cierra el otro, o elige otro puerto con --port y otra carpeta con --out.") from e
         self.say(f"panel en {url}")
         if self.open_browser:
             import webbrowser
@@ -616,13 +680,46 @@ class PaperTrader:
                 return asset, None, f"{type(e).__name__}: {e}"
 
         res = await asyncio.gather(*(one(a) for a in self.binance))
+        now = time.time()
         for asset, bars, err in res:
             for r in self.runners:
                 if r.asset == asset:
-                    r.hist_bars, r.error = bars, err
+                    r.hist_bars, r.error = _completed(bars, now), err
                     if err:
                         r.state["status"] = f"sin velas de Binance: {err}"
                         self.say(f"[{r.key}] desactivado: sin velas de Binance ({err})")
+
+    def _in_background(self, coro):
+        t = asyncio.create_task(coro)
+        self._tasks.add(t)
+        t.add_done_callback(self._tasks.discard)
+        return t
+
+    async def _refill(self, asset: str):
+        """Ask Binance for the candles again: the ones that are missing come with the rest."""
+        try:
+            bars = await asyncio.to_thread(fetch_binance_recent, 1500, f"{asset.upper()}USDT")
+        except Exception as e:  # noqa: BLE001
+            print(f"[binance] {asset}: {type(e).__name__}: {e}; asking again in {REFILL_EVERY_S:.0f} s")
+            return
+        for r in self.runners:
+            if r.asset == asset:
+                r.refilled(_completed(bars, time.time()))
+
+    def _look_after(self, now: float, session):
+        """Once a second: candles that are missing, positions of an earlier run that have ended, the clock."""
+        for asset, feed in self.binance.items():
+            r = next((r for r in self.runners if r.asset == asset and r.hist_bars is not None), None)
+            if r is not None and now - self._asked.get(asset, 0.0) >= REFILL_EVERY_S \
+                    and r._missing(r._bars_df(), now, max(CANDLES_NEEDED, *r.model.har.spec.lags)):
+                self._asked[asset] = now
+                self._in_background(self._refill(asset))
+            if feed.heard >= 20 and abs(feed.lag) > CLOCK_OFF_S and not self._clock_told:
+                self._clock_told = True
+                self.say(f"el reloj de este ordenador va {feed.lag:+.0f} s respecto al de Binance: ponlo en hora")
+        for slug, o in self._left_open().items():
+            if o["end"] <= now:
+                self.start_settlement(session, slug)
 
     async def run(self, duration_s: float | None = None):
         import aiohttp
@@ -636,62 +733,94 @@ class PaperTrader:
         if self.books is not None:
             tasks.append(asyncio.create_task(self.books.run()))
         self.say("mercados: " + ", ".join(r.key for r in self.runners))
+        if self.account.open:
+            cost = sum(o["up_cost"] + o["dn_cost"] for o in self.account.open.values())
+            self.say(f"quedaron posiciones abiertas de la otra vez: {len(self.account.open)} por ${cost:,.2f}")
         t_end = None if duration_s is None else time.time() + duration_s
         timeout = aiohttp.ClientTimeout(total=5)
         async with aiohttp.ClientSession(timeout=timeout) as session:
             while t_end is None or time.time() < t_end:
                 await asyncio.sleep(TICK_S - (time.time() % TICK_S))
-                now = time.time()
                 for r in self.runners:
                     try:
-                        await r.step(now, session)
+                        await r.step(time.time(), session)  # its own time: the one before may have waited for an answer
                     except Exception as e:  # noqa: BLE001
                         msg = f"{type(e).__name__}: {e}"
                         if r.state.get("status") != msg:
                             self.say(f"[{r.key}] error: {msg}")
                         r.state["status"] = msg
+                now = time.time()
                 if now - self._last_eq >= 1.0:
                     self._last_eq = now
+                    try:
+                        self._look_after(now, session)
+                    except Exception as e:  # noqa: BLE001  (nothing in here may stop the simulator)
+                        print(f"[paper] {type(e).__name__}: {e}")
                     self.equity_hist.append([round(now, 1), round(self.equity(), 4)])
         for t in tasks:
             t.cancel()
         if runner is not None:
             await runner.cleanup()
 
-    async def _settle(self, session, r: MarketRunner, market, pos: Position, K: float):
-        end = market.end_ts
-        await asyncio.sleep(max(0.0, end + 3 - time.time()))
-        own, src = None, None
-        if r.cl is not None and r.k_src != "binance_aprox":
-            avg = r.cl.average(end - r.model.twap_s, end)
+    # ------------------------------------------------------------- settlement
+    def start_settlement(self, session, slug: str):
+        o = self.account.open[slug]
+        self.pending[slug] = {"pos": Position(o["up"], o["up_cost"], o["dn"], o["dn_cost"]), "est": None,
+                              "key": o["market"]}
+        self._in_background(self._settle(session, slug))
+
+    def _own_result(self, o: dict) -> tuple[bool | None, str | None]:
+        """Our reading of a market that has just ended, while Polymarket publishes the result: the
+        Chainlink average of the last minute, or Binance if that is all there is (less the measured
+        basis when the price to beat is Chainlink's). None if we were not listening."""
+        r = next((r for r in self.runners if r.asset == o["market"].rsplit("-", 1)[0]), None)
+        if r is None:
+            return None, None
+        end, K, trusted = o["end"], o["K"], o["k_src"] in K_TRUSTED
+        if trusted and r.cl is not None:
+            avg = r.cl.average(end - K_AVG_S, end, MAX_DEAF_S)
             if avg is not None:
-                own, src = avg >= K, "estimación propia (Chainlink)"
-        if own is None and r.binance.price is not None:
-            own, src = r.binance.price >= K, "estimación propia (Binance)"
-        if own is not None and market.slug in self.pending:
-            self.pending[market.slug]["est"] = pos.up if own else pos.dn
-        up_won = None
-        for _ in range(60):  # Polymarket's resolution, up to ~10 min
+                return avg >= K, "estimación propia (Chainlink)"
+        if r.binance.price is not None and abs(r.binance.ts - end) <= MAX_DEAF_S and (not trusted or r.basis is not None):
+            return r.binance.price - (r.basis if trusted else 0.0) >= K, "estimación propia (Binance)"
+        return None, None
+
+    async def _settle(self, session, slug: str):
+        o, pos = self.account.open[slug], self.pending[slug]["pos"]
+        await asyncio.sleep(max(0.0, o["end"] + 3 - time.time()))
+        own, src = self._own_result(o)
+        if own is not None:
+            self.pending[slug]["est"] = pos.up if own else pos.dn
+        up_won, asked = None, 0
+        while up_won is None:
             try:
-                up_won = await fetch_resolution(session, market.slug)
+                up_won = await fetch_resolution(session, slug)
             except Exception:  # noqa: BLE001
                 up_won = None
+            asked += 1
             if up_won is not None:
                 src = "Polymarket"
-                break
-            await asyncio.sleep(10)
-        if up_won is None:
-            up_won = bool(own)
+            elif own is not None and asked >= OWN_RESULT_AFTER:
+                up_won = own
+            else:  # with no reading of our own there is nothing to settle with: it stays open until there is
+                await asyncio.sleep(ASK_EVERY_S if asked < OWN_RESULT_AFTER else ASK_LATER_EVERY_S)
         payout = pos.up if up_won else pos.dn
-        e, n = r.fill_edges.pop(market.slug, (0.0, 0))
-        self.pending.pop(market.slug, None)
-        pnl = self.account.settle(market.slug, pos.spent, payout, up_won, e, src, n,
-                                  equity=self.equity() + payout, market=r.key)
-        self.settles.write({"market": r.key, "slug": market.slug, "K": K, "up_won": up_won, "source": src,
+        self.pending.pop(slug, None)
+        self.account.open.pop(slug, None)
+        for r in self.runners:
+            r.fill_edges.pop(slug, None)
+        pnl = self.account.settle(slug, pos.spent, payout, up_won, o["edge"], src, o["fills"],
+                                  equity=self.equity() + payout, market=o["market"])
+        self.settles.write({"market": o["market"], "slug": slug, "K": o["K"], "up_won": up_won, "source": src,
                             "up": round(pos.up, 2), "dn": round(pos.dn, 2), "spent": round(pos.spent, 2),
                             "pnl": round(pnl, 2), "cash": round(self.account.cash, 2)})
-        self.say(f"[{r.key}] LIQUIDADO {market.slug}: {'UP' if up_won else 'DOWN'} ({src}) "
+        self.say(f"[{o['market']}] LIQUIDADO {slug}: {'UP' if up_won else 'DOWN'} ({src}) "
                  f"P&L ${pnl:+,.2f} · saldo ${self.account.cash:,.2f}")
+
+
+def _completed(bars: pd.DataFrame | None, now: float) -> pd.DataFrame | None:
+    """Without the candle of the minute in progress, which Binance sends half done."""
+    return None if bars is None else bars[bars.index < pd.Timestamp(int(now // 60 * 60), unit="s", tz="UTC")]
 
 
 def load_models(default_path: str, assets, per_asset: bool = False) -> tuple[VolStackModel, dict]:
@@ -716,4 +845,6 @@ def run_paper(model_path: str, cfg: StrategyConfig, duration_s: float | None = N
     try:
         asyncio.run(trader.run(duration_s))
     except KeyboardInterrupt:
-        print("\nparado. El saldo ficticio queda guardado en", trader.account.path)
+        n = len(trader.account.open)
+        print("\nparado. El saldo ficticio queda guardado en", trader.account.path,
+              f"· {n} posiciones abiertas se liquidarán al volver a abrirlo" if n else "")

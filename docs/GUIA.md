@@ -30,7 +30,13 @@ python -m volstack paper --record                  # además graba libros + prec
 ```
 
 Mientras esté abierta la ventana, simula. Al cerrarla se para; el saldo queda guardado en
-`runs/account.json` y sigue donde lo dejaste la próxima vez.
+`runs/account.json` y sigue donde lo dejaste la próxima vez. Lo que estuviera comprado también:
+al volver a abrirlo se liquida con el resultado oficial de Polymarket, o sigue su curso si esa
+ventana aún no ha terminado.
+
+Si el ordenador se duerme o se corta la conexión, vuelve a conectarse solo, pide las velas que
+faltan y no compra nada hasta tenerlas. Si dice que el reloj va desplazado, ponlo en hora: las
+ventanas empiezan y acaban en un segundo exacto.
 
 ### El panel
 

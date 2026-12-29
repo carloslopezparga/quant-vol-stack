@@ -117,7 +117,7 @@ class HARModel:
         }
 
     @classmethod
-    def from_dict(cls, d: dict) -> "HARModel":
+    def from_dict(cls, d: dict) -> HARModel:
         spec = HARSpec(tuple(d["spec"]["lags"]), d["spec"]["calendar"])
         return cls(
             spec=spec,
@@ -132,6 +132,6 @@ class HARModel:
             json.dump(self.to_dict(), f, indent=1)
 
     @classmethod
-    def load(cls, path) -> "HARModel":
+    def load(cls, path) -> HARModel:
         with open(path) as f:
             return cls.from_dict(json.load(f))

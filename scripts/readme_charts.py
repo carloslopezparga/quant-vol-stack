@@ -183,7 +183,7 @@ def calibration(s: Svg, d: dict, x: float, y: float, w: float, h: float) -> None
             s.dot(*q, colour, 3, ring=False)
 
 
-MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
+MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
 
 def months_axis(s: Svg, months: list[str], fx, y: float) -> None:

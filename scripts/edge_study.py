@@ -343,7 +343,7 @@ def build_dataset(t_start: int, t_end: int, offsets=(-10, -5, 5), t_shift: int =
         m = minute_variance(df)
         opens = df["open"].values
 
-        def tw(t):  # Binance proxy of the Chainlink 60-s average ending at t
+        def tw(t, c1s=c1s, base1s=base1s):  # Binance proxy of the Chainlink 60-s average ending at t
             return float(np.mean(c1s[t - TW_LEN - TW_LAG - base1s:t - TW_LAG - base1s]))
 
         rows = []
@@ -741,7 +741,7 @@ def analyze(t_start: int, t_end: int):
                          "modelo": g[col].mean(), "realizado": g.y.mean(),
                          "LL mercado": logloss(g.mid, g.y), "LL modelo": logloss(g[col], g.y)})
         c[key] = pd.DataFrame(rows)
-    itm = obs.S > obs.K_tw
+    itm = obs.K_tw < obs.S
     conf = []
     for (w, b), g in obs.groupby(["window", "tau_b"], observed=True):
         i = itm[g.index]

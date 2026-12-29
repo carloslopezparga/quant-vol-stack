@@ -1,0 +1,7 @@
+# `ruff check` runs in every pull request. The rules that are off are about looks: here a table of
+# options or of figures is easier to read on one line than on five.
+target-version = "py311"
+
+[lint]
+select = ["E", "F", "W", "B", "BLE", "SIM", "UP", "RUF006"]
+ignore = ["B905", "E501", "E702", "E731", "E741"]

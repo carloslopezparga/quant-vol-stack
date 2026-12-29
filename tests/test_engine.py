@@ -131,7 +131,7 @@ def test_price_to_beat_is_the_chainlink_average_before_the_start(tmp_path):
     df = pd.DataFrame({"open": [1.0]}, index=pd.to_datetime([start], unit="s", utc=True))
     K, src = r._price_to_beat(start, df)
     assert src == "chainlink"
-    assert K == np.mean([60000.0 + i for i in range(-60, 0)])  # [start-60, start), not the spot at start
+    assert np.mean([60000.0 + i for i in range(-60, 0)]) == K  # [start-60, start), not the spot at start
 
 
 def test_scale_below_one_sharpens_probabilities():

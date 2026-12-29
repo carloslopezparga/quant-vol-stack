@@ -11,6 +11,7 @@ import json
 import time
 from dataclasses import dataclass
 
+from .feeds import RETRY_S, hear, keep_awake
 from .fees import DEFAULT_EXPONENT, DEFAULT_RATE
 from .strategy import Book
 
@@ -224,13 +225,9 @@ class BookStream:
                     self.connected_at = self.last_msg = time.time()
                     self.connected = True
 
-                    async def heartbeat():
-                        while True:
-                            await asyncio.sleep(8)
-                            await ws.send("PING")
-
                     async def reader():
-                        async for msg in ws:
+                        while True:
+                            msg = await hear(ws)
                             self.last_msg = time.time()  # PONG included: the socket is alive
                             if not msg or msg[0] not in "[{":
                                 continue
@@ -239,7 +236,7 @@ class BookStream:
                                 self.msgs += 1
                                 self._on(it)
 
-                    hb = asyncio.create_task(heartbeat())
+                    hb = asyncio.create_task(keep_awake(ws, 8))
                     rd = asyncio.create_task(reader())
                     ch = asyncio.create_task(self._changed.wait())
                     done, _ = await asyncio.wait({rd, ch}, return_when=asyncio.FIRST_COMPLETED)
@@ -249,6 +246,6 @@ class BookStream:
                         raise rd.exception()
             except Exception as e:  # noqa: BLE001
                 print(f"[clob-ws] {type(e).__name__}: {e}; reconnecting")
-                await asyncio.sleep(2)
+                await asyncio.sleep(RETRY_S)
             finally:
                 self.connected = False

@@ -74,7 +74,8 @@ El panel se abre en `http://127.0.0.1:8766` (demo) o en `:8765` (paper), en espa
 sale en el idioma del navegador, y un botón de la cabecera lo cambia. Lo que enseña cada parte, en la [guía](docs/GUIA.md).
 
 En Windows, `scripts\simulador.bat` crea el entorno, instala lo necesario y arranca `paper` con un doble clic.
-`paper` tiene que seguir abierto para que simule; el saldo ficticio vive en `runs/account.json`.
+`paper` solo simula mientras está abierto. El saldo ficticio vive en `runs/account.json`, y también lo que se compró antes de cerrarlo:
+la próxima vez que se abre, se liquida con el resultado de Polymarket.
 
 - `python -m volstack paper --markets btc-15m,btc-5m,eth-15m`<br>Varios mercados con una sola cuenta ficticia (`--reset-balance` empieza de cero).
 - `python -m volstack fit`<br>Ajusta HAR y t de Student con las barras de 1 min de BTC en Bitstamp (se descargan de GitHub) → `models/model.json`.
@@ -94,6 +95,7 @@ usa `replay` con los libros grabados ([polydata5/polymarket-updown-5m-ws](https:
 - **Datos de mercado (solo lectura)** (`volstack/feeds.py`, `polymarket.py`). Chainlink (el precio con el que liquida Polymarket), barras de Binance, mercados de Polymarket, libros por websocket y resultado.
 - **Simulador** (`volstack/paper.py`, `account.py`, `dashboard.html`). Todos los mercados a 4 Hz, compras contra el libro, una cuenta ficticia y el panel por websocket.
 - **Evaluación** (`volstack/backtest.py`, `report.py`, `replay.py`). Backtest hacia delante con informe en HTML; repetición contra libros de órdenes grabados.
+  [Una prueba](tests/test_backtest.py) cambia todos los precios a partir de un minuto y comprueba que ninguna decisión anterior se mueve.
 
 <details>
 <summary>Las dos ecuaciones</summary>
