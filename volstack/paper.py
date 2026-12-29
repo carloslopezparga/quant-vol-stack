@@ -324,8 +324,8 @@ class MarketRunner:
                 self.state["status"] = "esperando el precio a batir"
                 return
             if src != self.k_src:
-                if self.k_src == "binance_aprox":
-                    eng.say(f"[{self.key}] precio a batir confirmado ({src}): {price(K)}")
+                if src in K_TRUSTED:
+                    eng.say(f"[{self.key}] precio a batir oficial ({src}): {price(K)}")
                 self.K, self.k_src = K, src
         S, s_src = self._spot(now)
         if S is None:
