@@ -192,7 +192,7 @@ Prediction markets are restricted in some jurisdictions; check the rules where y
 
 [MIT](LICENSE) © 2026 Carlos López Parga.
 
-<sub>Design tokens for the hero and the dashboard: [`.design/DESIGN.md`](.design/DESIGN.md).</sub>
+<sub>Design tokens of the dashboard: [`.design/DESIGN.md`](.design/DESIGN.md).</sub>
 
 ---
 
