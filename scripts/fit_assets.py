@@ -2,9 +2,9 @@
 
     python scripts/fit_assets.py --assets eth sol xrp --days 120
 
-Writes models/model_<asset>.json, which `paper` picks up automatically for that
-asset (BTC keeps models/model.json). Prints the fitted tails (nu) and scale (c)
-next to BTC's so the difference is visible.
+Writes models/model_<asset>.json, which `paper` uses only with --per-asset-models: they have not been
+validated, and without that option every coin runs on BTC's models/model.json, scaled. Prints the fitted
+tails (nu) and scale (c) next to BTC's so the difference is visible.
 """
 from __future__ import annotations
 

@@ -191,7 +191,7 @@ Los mercados de predicción están restringidos en algunos países; comprueba la
 
 [MIT](LICENSE) © 2026 Carlos López Parga.
 
-<sub>Colores y medidas de la portada y del panel: <a href=".design/DESIGN.md"><code>.design/DESIGN.md</code></a>.</sub>
+<sub>Colores y medidas del panel: <a href=".design/DESIGN.md"><code>.design/DESIGN.md</code></a>.</sub>
 
 ---
 
