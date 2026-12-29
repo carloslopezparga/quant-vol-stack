@@ -153,3 +153,7 @@ def test_without_the_seconds_it_learns_from_what_it_hears(simulator, capsys):
     s.monkeypatch.setattr(paper, "fetch_binance_seconds", closed)
     asyncio.run(s.t._warmup())
     assert s.r.error is None and "segundos de btc: ConnectionError: no" in capsys.readouterr().out
+
+
+def test_a_small_price_is_written_with_the_figures_that_move():
+    assert [paper.price(x) for x in (49140.6412, 3.12346, 0.773421)] == ["49,140.64", "3.1235", "0.77342"]
