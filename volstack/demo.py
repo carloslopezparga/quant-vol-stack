@@ -158,8 +158,9 @@ class DemoTrader(PaperTrader):
 
     def __init__(self, markets, speed=1.0, port=8766, open_browser=False, balance=335_000.0, seed=None):
         cfg = StrategyConfig(min_edge=0.03, max_trade_usd=balance * 0.01, max_market_usd=balance * 0.03)
-        out = tempfile.mkdtemp(prefix="volstack_demo_")
-        super().__init__(None, cfg, markets=markets, out_dir=out, use_chainlink=False, use_ws_books=False,
+        # a made-up day is not worth keeping: its files go when it ends
+        self._dir = tempfile.TemporaryDirectory(prefix="volstack_demo_", ignore_cleanup_errors=True)
+        super().__init__(None, cfg, markets=markets, out_dir=self._dir.name, use_chainlink=False, use_ws_books=False,
                          start_balance=balance, reset_balance=True, port=port, open_browser=open_browser)
         rng = random.Random(seed)
         self.runners = [DemoRunner(self, a, w, speed, rng) for a, w in self.markets]
@@ -187,8 +188,12 @@ class DemoTrader(PaperTrader):
         if runner is not None:
             await runner.cleanup()
 
+    def close(self):
+        super().close()
+        self._dir.cleanup()
+
 
 def run_demo(markets, speed=1.0, port=8766, open_browser=False, duration_s=None):
     t = DemoTrader(markets, speed=speed, port=port, open_browser=open_browser)
-    with contextlib.suppress(KeyboardInterrupt):
+    with contextlib.closing(t), contextlib.suppress(KeyboardInterrupt):
         asyncio.run(t.run(duration_s))

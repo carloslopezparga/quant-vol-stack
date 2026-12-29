@@ -239,11 +239,13 @@ class BookStream:
                     hb = asyncio.create_task(keep_awake(ws, 8))
                     rd = asyncio.create_task(reader())
                     ch = asyncio.create_task(self._changed.wait())
-                    done, _ = await asyncio.wait({rd, ch}, return_when=asyncio.FIRST_COMPLETED)
-                    for t in (hb, rd, ch):
-                        t.cancel()
-                    if rd in done and rd.exception():
-                        raise rd.exception()
+                    try:
+                        await asyncio.wait({rd, ch}, return_when=asyncio.FIRST_COMPLETED)
+                    finally:      # also when the simulator ends: nobody is left reading from a closed socket
+                        for t in (hb, rd, ch):
+                            t.cancel()
+                    if rd.done():
+                        rd.result()     # what cut the connection
             except Exception as e:  # noqa: BLE001
                 print(f"[clob-ws] {type(e).__name__}: {e}; reconnecting")
                 await asyncio.sleep(RETRY_S)

@@ -21,7 +21,7 @@ jobs:
     timeout-minutes: 15
     strategy:
       matrix:
-        python-version: ["3.11", "3.12"]
+        python-version: ["3.11", "3.12", "3.14"]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -29,8 +29,8 @@ jobs:
           python-version: ${{ matrix.python-version }}
           cache: pip
       - run: pip install -r requirements.txt
-      # offline: the tests use synthetic data and never touch Polymarket or Binance
-      - run: python -m pytest -q
+      # as the README says it; offline: the tests use synthetic data and never touch Polymarket or Binance
+      - run: pytest -q
 
   # Where the simulator is used. The launcher is asked for its help and gets no keyboard, so it ends by itself.
   windows:

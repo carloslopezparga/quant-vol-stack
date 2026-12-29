@@ -193,3 +193,22 @@ def test_a_second_simulator_says_that_there_is_one_open(tmp_path, model):
         t = paper.PaperTrader(model, StrategyConfig(), out_dir=tmp_path, port=s.getsockname()[1])
         with pytest.raises(SystemExit, match="ocupado"):
             asyncio.run(t.run(duration_s=1))
+
+
+def test_what_it_records_is_whole_once_it_ends(tmp_path, offline, model):
+    import gzip
+    t = simulator(model, tmp_path, record=True)
+    asyncio.run(t.run(duration_s=2.5))
+    t.close()
+    with gzip.open(t.out / "books.jsonl.gz", "rt") as f:       # cut short, this raises an error at the end
+        seconds = [json.loads(line) for line in f]
+    assert len(seconds) >= 2 and seconds[-1]["S"] > 0
+
+
+def test_the_demo_leaves_nothing_behind(tmp_path, monkeypatch):
+    import tempfile
+
+    from volstack.demo import run_demo
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
+    run_demo([("btc", "5m")], speed=600, port=None, duration_s=0.6)
+    assert not list(tmp_path.iterdir())

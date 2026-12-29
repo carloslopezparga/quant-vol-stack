@@ -762,6 +762,12 @@ class PaperTrader:
         if runner is not None:
             await runner.cleanup()
 
+    def close(self):
+        """The files that are open while it runs. The recording is compressed: it is whole only once closed."""
+        for f in (self.ticks.f, self.fills.f, self.settles.f, self.record):
+            if f is not None:
+                f.close()
+
     # ------------------------------------------------------------- settlement
     def start_settlement(self, session, slug: str):
         o = self.account.open[slug]
@@ -848,3 +854,5 @@ def run_paper(model_path: str, cfg: StrategyConfig, duration_s: float | None = N
         n = len(trader.account.open)
         print("\nparado. El saldo ficticio queda guardado en", trader.account.path,
               f"· {n} posiciones abiertas se liquidarán al volver a abrirlo" if n else "")
+    finally:
+        trader.close()

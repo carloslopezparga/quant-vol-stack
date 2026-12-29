@@ -1,5 +1,6 @@
 """The live feeds against sockets of our own: cuts, silences and minutes heard by halves."""
 import asyncio
+import gc
 import json
 import time
 
@@ -20,13 +21,14 @@ M = 1_795_800_000          # a round minute
 
 def listen(feed, handler, until, monkeypatch, where, timeout=5.0):
     """Run `feed` against a local server that answers with `handler(ws, number of the connection)`."""
-    seen = []
+    seen, dropped = [], []
 
     async def served(ws):
         seen.append(time.monotonic())
         await handler(ws, len(seen))
 
     async def go():
+        asyncio.get_running_loop().set_exception_handler(lambda _, what: dropped.append(what["message"]))
         async with websockets.serve(served, "127.0.0.1", 0) as server:
             url = f"ws://127.0.0.1:{server.sockets[0].getsockname()[1]}"
             module, name = where
@@ -37,8 +39,10 @@ def listen(feed, handler, until, monkeypatch, where, timeout=5.0):
                 await asyncio.sleep(0.01)
             task.cancel()
             await asyncio.gather(task, return_exceptions=True)
+        gc.collect()
     asyncio.run(go())
     assert until(), "it did not happen in time"
+    assert dropped == []                       # nobody is left reading when the feed is stopped
     return seen
 
 
