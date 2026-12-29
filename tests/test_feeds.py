@@ -79,8 +79,8 @@ def test_a_server_that_hangs_up_is_not_called_nonstop(monkeypatch):
     async def server(ws, n):
         calls.append(n)
     b = BinanceFeed()
-    seen = listen(b, server, lambda: len(calls) == 3, monkeypatch, (feeds, "BINANCE_WS"))
-    assert min(np.diff(seen)) >= 0.19 and not b.connected
+    seen = listen(b, server, lambda: len(calls) == 3 and not b.connected, monkeypatch, (feeds, "BINANCE_WS"))
+    assert min(np.diff(seen)) >= 0.19
 
 
 def test_the_clock_of_the_computer_is_compared_with_binance():
