@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import json
 import time
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 
 
@@ -14,15 +14,17 @@ class Account:
     created: float = field(default_factory=time.time)
     settled: list = field(default_factory=list)       # one dict per liquidated market
     equity_curve: list = field(default_factory=list)  # [ts, equity after each settlement]
+    open: dict = field(default_factory=dict)          # slug -> what was bought there and is not settled yet
     path: str | None = None
 
     # ------------------------------------------------------------ persistence
     @classmethod
-    def load_or_new(cls, path, start_balance: float = 1000.0, reset: bool = False) -> "Account":
+    def load_or_new(cls, path, start_balance: float = 1000.0, reset: bool = False) -> Account:
         p = Path(path)
         if p.exists() and not reset:
             d = json.loads(p.read_text())
-            acc = cls(**{k: v for k, v in d.items() if k != "path"})
+            known = {f.name for f in fields(cls)} - {"path"}
+            acc = cls(**{k: v for k, v in d.items() if k in known})
         else:
             acc = cls(start_balance=start_balance, cash=start_balance)
             acc.equity_curve = [[time.time(), start_balance]]
@@ -43,11 +45,18 @@ class Account:
     def buy(self, cost: float):
         self.cash -= cost
 
+    def hold(self, slug: str, **position):
+        """Write down an open position. Its money has already left `cash`: if the program closes
+        before the market does, this is what lets the next run settle it instead of losing it."""
+        self.open[slug] = position
+        self.save()
+
     def settle(self, slug: str, spent: float, payout: float, up_won: bool, expected_edge: float,
                source: str, fills: int, equity: float | None = None, market: str | None = None):
         """`equity`: total equity after this settlement (cash + other open positions);
         defaults to cash, which is only right when nothing else is open."""
         self.cash += payout
+        self.open.pop(slug, None)
         pnl = payout - spent
         self.settled.append({"slug": slug, "market": market or slug.split("-updown-")[0], "ts": time.time(),
                              "spent": round(spent, 4), "payout": round(payout, 4), "pnl": round(pnl, 4),

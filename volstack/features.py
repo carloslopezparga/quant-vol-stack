@@ -48,7 +48,7 @@ def lag_lnrates(C: np.ndarray, end: np.ndarray, lags) -> dict[int, np.ndarray]:
 
 def calendar_features(index: pd.DatetimeIndex, end: np.ndarray) -> dict[str, np.ndarray]:
     t = index[end]
-    return {"hour": t.hour.values.astype(int), "weekend": (t.dayofweek.values >= 5).astype(float)}
+    return {"hour": t.hour.values.astype(int), "weekend": (t.day_of_week.values >= 5).astype(float)}
 
 
 def past_returns(close: np.ndarray, end: np.ndarray, ks=(1, 5, 15)) -> dict[int, np.ndarray]:

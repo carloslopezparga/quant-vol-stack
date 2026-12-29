@@ -8,7 +8,7 @@ import pandas as pd
 import volstack.paper as paper
 from volstack.har import HARSpec
 from volstack.model import fit_model
-from volstack.polymarket import MarketInfo, window_start
+from volstack.polymarket import MarketInfo
 from volstack.strategy import Book, StrategyConfig
 
 
@@ -31,7 +31,7 @@ def test_paper_loop_runs_and_trades(tmp_path, monkeypatch):
     monkeypatch.setattr(paper.BinanceFeed, "run", fake_binance_run)
 
     async def fake_market(session, asset, window, start):
-        return MarketInfo("btc-updown-15m-%d" % start, "0x1", "U", "D", start, start + 900)
+        return MarketInfo(f"btc-updown-15m-{start}", "0x1", "U", "D", start, start + 900)
 
     async def fake_book(session, token):  # market still at 50/50 -> big edge on UP
         return Book.from_levels([(0.50, 500)], [(0.48, 500)])

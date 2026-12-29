@@ -66,7 +66,7 @@ def run(df: pd.DataFrame, first_test: str = "2025-04-01", windows=(15, 5),
     bounds = list(month_starts) + [df.index[-1] + pd.Timedelta(minutes=1)]
     out, fits = [], {}
     for a, b in zip(bounds[:-1], bounds[1:]):
-        train_end = int(np.searchsorted(df.index.values, a.to_datetime64()))
+        train_end = int(df.index.searchsorted(a))
         models = {name: fit_model(df, spec, train_end=train_end, m=m) for name, spec in specs.items()}
         fits[str(a.date())] = {k: v.to_dict() for k, v in models.items()}
         for W in windows:

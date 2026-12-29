@@ -11,6 +11,7 @@ renders the same with live data. Nothing here is a result.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import math
 import random
 import tempfile
@@ -189,7 +190,5 @@ class DemoTrader(PaperTrader):
 
 def run_demo(markets, speed=1.0, port=8766, open_browser=False, duration_s=None):
     t = DemoTrader(markets, speed=speed, port=port, open_browser=open_browser)
-    try:
+    with contextlib.suppress(KeyboardInterrupt):
         asyncio.run(t.run(duration_s))
-    except KeyboardInterrupt:
-        pass

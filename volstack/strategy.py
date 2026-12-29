@@ -33,7 +33,7 @@ class Book:
     ts: float = 0.0
 
     @classmethod
-    def from_levels(cls, asks, bids=(), ts: float = 0.0) -> "Book":
+    def from_levels(cls, asks, bids=(), ts: float = 0.0) -> Book:
         a = sorted(((float(p), float(s)) for p, s in asks if float(s) > 0), key=lambda x: x[0])
         b = sorted(((float(p), float(s)) for p, s in bids if float(s) > 0), key=lambda x: -x[0])
         return cls(asks=a, bids=b, ts=ts)
@@ -87,7 +87,7 @@ class Position:
         q, c = (self.up, self.up_cost) if side == UP else (self.dn, self.dn_cost)
         return c / q if q > 0 else None
 
-    def apply(self, fill: "Fill"):
+    def apply(self, fill: Fill):
         if fill.side == UP:
             self.up += fill.shares
             self.up_cost += fill.cost

@@ -14,7 +14,6 @@ import pickle
 import sys
 from pathlib import Path
 
-import numpy as np
 
 
 def _load_bars(args):
@@ -42,13 +41,15 @@ def cmd_backtest(args):
     from . import backtest as bt
     from .report import build_report
 
-    if args.cached and Path(args.cached).exists():
-        res = pickle.load(open(args.cached, "rb"))
+    saved = Path(args.cached) if args.cached else None
+    if saved is not None and saved.exists():
+        print(f"saved result of {saved}: delete it (or pass --cached \"\") to compute it again")
+        res = pickle.loads(saved.read_bytes())
     else:
         df = _load_bars(args)
         res = bt.run(df, first_test=args.first_test)
-        if args.cached:
-            pickle.dump(res, open(args.cached, "wb"))
+        if saved is not None:
+            saved.write_bytes(pickle.dumps(res))
     print(bt.summary(res.rows).round(5).to_string(index=False))
     out = build_report(res, args.report)
     print(f"report -> {out}")
