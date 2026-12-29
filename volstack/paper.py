@@ -101,6 +101,11 @@ class CsvLog:
         self.f.flush()
 
 
+def price(x: float) -> str:
+    """49,140.64 for a bitcoin, 0.77342 for an XRP: with two decimals its whole window is the same number."""
+    return f"{x:,.{2 if x >= 100 else 4 if x >= 1 else 5}f}"
+
+
 def _r(x, n=4):
     if x is None:
         return None
@@ -320,7 +325,7 @@ class MarketRunner:
                 return
             if src != self.k_src:
                 if self.k_src == "binance_aprox":
-                    eng.say(f"[{self.key}] precio a batir confirmado ({src}): {K:,.2f}")
+                    eng.say(f"[{self.key}] precio a batir confirmado ({src}): {price(K)}")
                 self.K, self.k_src = K, src
         S, s_src = self._spot(now)
         if S is None:
