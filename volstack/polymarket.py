@@ -69,6 +69,12 @@ def parse_market(m: dict, slug: str, window: str) -> MarketInfo:
     )
 
 
+def _own_address() -> tuple[str, int]:
+    """Gamma's answers are kept for five minutes on the way, by address: asking again at the same one is
+    getting the same answer. What is about to change is asked for at one of its own each time."""
+    return "at", time.time_ns() // 10**6
+
+
 async def fetch_market(session, asset: str, window: str, start: int) -> MarketInfo | None:
     slug = market_slug(asset, window, start)
     async with session.get(f"{GAMMA}/markets/slug/{slug}") as r:
@@ -91,7 +97,7 @@ async def fetch_book(session, token_id: str) -> Book:
 
 async def fetch_resolution(session, slug: str) -> bool | None:
     """True if Up won, False if Down won, None if not resolved yet."""
-    async with session.get(f"{GAMMA}/markets/slug/{slug}") as r:
+    async with session.get(f"{GAMMA}/markets/slug/{slug}", params=[_own_address()]) as r:
         if r.status != 200:
             return None
         m = await r.json()
@@ -109,21 +115,30 @@ async def fetch_resolution(session, slug: str) -> bool | None:
     return None
 
 
-async def fetch_price_to_beat(session, slug: str, prev_slug: str | None = None) -> float | None:
-    """Official strike from the event metadata: this event's `priceToBeat`, or the
-    previous window's `finalPrice` (the same number: a ~60 s Chainlink average at
-    the boundary). Gamma fills them with a delay, so this is the fallback for
-    windows we joined late."""
-    params = [("slug", slug)] + ([("slug", prev_slug)] if prev_slug else [])
+async def fetch_official_prices(session, asset: str, boundaries: list[int]) -> dict[int, float]:
+    """What Polymarket says the price was at each boundary: the `priceToBeat` of the window that starts
+    there and the `finalPrice` of the one that ends there are the same number, whatever their length:
+    a 60-second average of Chainlink. It is there some 25 s after the boundary."""
+    slugs = {}
+    for t in boundaries:
+        for window in ("5m", "15m"):  # a coin can have one and not the other
+            s = WINDOW_S[window]
+            if t % s == 0:
+                slugs[market_slug(asset, window, t)] = (t, "priceToBeat")
+                slugs[market_slug(asset, window, t - s)] = (t, "finalPrice")
+    params = [*(("slug", slug) for slug in slugs), ("limit", len(slugs)), _own_address()]
     async with session.get(f"{GAMMA}/events", params=params) as r:
         if r.status != 200:
-            return None
-        d = await r.json()
-    by = {e.get("slug"): (e.get("eventMetadata") or {}) for e in d or []}
-    v = by.get(slug, {}).get("priceToBeat")
-    if v is None and prev_slug:
-        v = by.get(prev_slug, {}).get("finalPrice")
-    return float(v) if v is not None else None
+            return {}
+        events = await r.json()
+    out = {}
+    for e in events or []:
+        if e.get("slug") in slugs:
+            t, key = slugs[e["slug"]]
+            v = (e.get("eventMetadata") or {}).get(key)
+            if v:
+                out[t] = float(v)
+    return out
 
 
 CLOB_WS = "wss://ws-subscriptions-clob.polymarket.com/ws/market"

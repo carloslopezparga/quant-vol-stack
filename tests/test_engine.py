@@ -1,27 +1,9 @@
 """Pieces of the live engine that need no network: feeds, book stream, liquidity, sizing."""
 import pytest
 
-from volstack.feeds import ChainlinkHub
 from volstack.paper import LiquidityLedger, parse_markets
 from volstack.polymarket import BookStream
 from volstack.strategy import UP, Book, Position, StrategyConfig, decide, execute
-
-
-def test_chainlink_hub_unfiltered_updates_and_snapshot_backfill():
-    hub = ChainlinkHub(["btc/usd"])
-    hub._ingest({"symbol": "eth/usd", "timestamp": 1_000_000, "value": 1600.0})  # not tracked: ignored
-    hub._ingest({"symbol": "btc/usd", "timestamp": 1_000_000, "value": 60000.0})
-    hub._ingest({"symbol": "btc/usd", "timestamp": 1_001_000, "value": 60010.0})
-    # the filtered-subscription snapshot arrives later with older points
-    hub._ingest({"symbol": "btc/usd", "data": [{"timestamp": 998_000, "value": 59990.0},
-                                                {"timestamp": 999_000, "value": 59995.0},
-                                                {"timestamp": 1_000_000, "value": 60000.0}]})
-    s = hub.get("btc/usd")
-    assert [t for t, _ in s.hist] == [998.0, 999.0, 1000.0, 1001.0]
-    assert s.price == 60010.0 and s.ts == 1001.0  # latest stays the latest
-    assert s.covers(999.0) and not s.covers(997.0)
-    assert s.price_at(999.5) == 59995.0
-    assert "eth/usd" not in hub.series
 
 
 def test_book_stream_snapshot_then_level_changes():
@@ -114,24 +96,6 @@ def test_snapshot_carries_what_the_panel_draws():
     r.series.extend([float(i), 100.0, 0.5, 0.48, 0.0, 0.0] for i in range(300))
     r._archive()
     assert r.past[-1][0] == [0.0, 0.5, 0.48] and 100 <= len(r.past[-1]) <= 160  # thinned [t, p, mid]
-
-
-def test_price_to_beat_is_the_chainlink_average_before_the_start(tmp_path):
-    import numpy as np
-    import pandas as pd
-
-    from volstack.paper import PaperTrader
-    from volstack.strategy import StrategyConfig
-    t = PaperTrader(None, StrategyConfig(), markets=[("btc", "5m")], out_dir=tmp_path, use_ws_books=False, port=None)
-    r = t.runners[0]
-    start = 1_795_800_000
-    ser = t.chainlink.get("btc/usd")
-    for i in range(-80, 3):  # one print a second, price = 60000 + i
-        ser.ingest(start + i, 60000.0 + i)
-    df = pd.DataFrame({"open": [1.0]}, index=pd.to_datetime([start], unit="s", utc=True))
-    K, src = r._price_to_beat(start, df)
-    assert src == "chainlink"
-    assert np.mean([60000.0 + i for i in range(-60, 0)]) == K  # [start-60, start), not the spot at start
 
 
 def test_scale_below_one_sharpens_probabilities():

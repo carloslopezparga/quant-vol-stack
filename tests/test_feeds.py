@@ -12,7 +12,7 @@ import websockets
 import volstack.feeds as feeds
 import volstack.paper as paper
 import volstack.polymarket as polymarket
-from volstack.feeds import BinanceFeed, ChainlinkHub, ChainlinkSeries
+from volstack.feeds import BinanceFeed
 from volstack.polymarket import BookStream
 from volstack.strategy import StrategyConfig
 
@@ -93,44 +93,25 @@ def test_the_clock_of_the_computer_is_compared_with_binance():
     assert b.heard == 1 and b.lag == pytest.approx(0, abs=0.2)
 
 
-# ---------------------------------------------------------------- Chainlink
-def test_a_socket_that_goes_quiet_is_opened_again(monkeypatch):
-    """After the computer sleeps the connection looks open and says nothing: `ws` never raises by itself."""
+def test_the_price_is_the_middle_of_the_book_and_the_candles_are_of_the_trades(monkeypatch):
+    """A quiet coin goes ten seconds without a trade, and its book moves. After a cut, the last trade
+    is the price again until there is a book."""
+    def said(d):
+        return json.dumps({"stream": "btcusdt@x", "data": d})
+
     async def server(ws, n):
-        asked = json.loads(await ws.recv())["subscriptions"]
-        assert asked[0]["filters"] == "" and json.loads(asked[1]["filters"]) == {"symbol": "btc/usd"}
-        await ws.send("hello")                                # not JSON: it is let pass
-        await ws.send(json.dumps({"topic": "crypto_prices_chainlink",
-                                  "payload": {"symbol": "btc/usd", "timestamp": (M + n) * 1000, "value": 60000 + n}}))
-        await ws.wait_closed()
-    real = asyncio.sleep
-    monkeypatch.setattr(feeds.asyncio, "sleep", lambda s: real(min(s, 0.05)))   # it waits 5 s before calling again
-    hub = ChainlinkHub(["btc/usd"])
-    listen(hub, server, lambda: hub.series["btc/usd"].price == 60002.0, monkeypatch, (feeds, "RTDS_WS"))
-    assert [p for _, p in hub.series["btc/usd"].hist] == [60001.0, 60002.0]
-
-
-def test_half_a_minute_is_not_the_average_of_the_minute():
-    s = ChainlinkSeries("btc/usd")
-    for i in range(60):
-        if i < 20 or i > 45:
-            s.ingest(M + i, 100.0 + i)
-    assert s.average(M, M + 59) == pytest.approx(np.mean([100.0 + i for i in range(60) if i < 20 or i > 45]))
-    assert s.average(M, M + 59, max_gap=10) is None           # 26 s without a print in the middle
-    assert s.average(M + 46, M + 59, max_gap=10) == pytest.approx(152.5)
-    assert s.average(M + 46, M + 80, max_gap=10) is None      # nor at the end
-    assert s.average(M - 20, M + 10, max_gap=10) is None      # nor at the beginning
-    assert s.average(M + 200, M + 260) is None
-
-
-def test_a_price_to_beat_heard_by_halves_is_not_taken_as_confirmed(tmp_path):
-    t = paper.PaperTrader(None, StrategyConfig(), markets=[("btc", "5m")], out_dir=tmp_path, use_ws_books=False, port=None)
-    r, ser = t.runners[0], t.chainlink.get("btc/usd")
-    for i in range(-80, 3):
-        if not -40 < i < -15:
-            ser.ingest(M + i, 60000.0 + i)
-    df = pd.DataFrame({"open": [59990.0]}, index=pd.to_datetime([M], unit="s", utc=True))
-    assert r._price_to_beat(M, df) == (59990.0, "binance_aprox")   # and the simulator does not trade until it is
+        if n == 1:
+            await ws.send(said({"T": M * 1000, "p": "100", "q": "1"}))
+            await ws.send(said({"u": 1, "s": "BTCUSDT", "b": "109", "B": "1", "a": "111", "A": "1"}))
+            await ws.send(said({"T": (M + 5) * 1000, "p": "101", "q": "1"}))
+            await ws.send(said({"u": 2, "s": "BTCUSDT", "b": "0", "B": "0", "a": "111", "A": "1"}))  # half a book is none
+        else:
+            assert b.price == 110.0
+            await ws.send(said({"T": int(time.time() * 1000), "p": "105", "q": "1"}))
+            await ws.wait_closed()
+    b = BinanceFeed()
+    listen(b, server, lambda: b.price == 105.0, monkeypatch, (feeds, "BINANCE_WS"))
+    assert [p for _, p in b.seconds.hist] in ([100.0, 110.0, 105.0], [100.0, 105.0])  # one a second: the last one
 
 
 # --------------------------------------------------------------------- books
@@ -192,10 +173,11 @@ def test_after_the_computer_sleeps_the_missing_candles_are_asked_for(tmp_path, m
     t = paper.PaperTrader(model, StrategyConfig(), markets=[("btc", "5m"), ("btc", "15m")], out_dir=tmp_path,
                           use_ws_books=False, port=None)
     for r in t.runners:
-        r.hist_bars, r.k_src = frame(np.arange(M - 60 * 2000, M - 8 * 3600, 60)), "chainlink"
+        r.hist_bars, r.k_src = frame(np.arange(M - 60 * 2000, M - 8 * 3600, 60)), "polymarket"
     b = t.binance["btc"]
     b.bars.extend((m, 6e4, 6e4, 6e4, 6e4, 1.0) for m in range(M - 180, M, 60))
-    assert t.runners[0]._tradeable("chainlink", now, t.runners[0]._bars_df()) == (False, "faltan velas de Binance: pidiéndolas")
+    b.price, b.ts = 60000.0, now - 1
+    assert t.runners[0]._tradeable("binance-ajustado", now, t.runners[0]._bars_df()) == (False, "faltan velas de Binance: pidiéndolas")
 
     async def go():
         t._look_after(now, None)
@@ -206,10 +188,9 @@ def test_after_the_computer_sleeps_the_missing_candles_are_asked_for(tmp_path, m
     for r in t.runners:
         df = r._bars_df()
         assert df.index[-1] == pd.Timestamp(M - 60, unit="s", tz="UTC") and r._missing(df, now, 1440) == 0
-        assert r._tradeable("chainlink", now, df) == (True, "")
-        assert r._tradeable("binance-ajustado", now, df) == (False, "sin precio reciente de Chainlink ni de Binance")
-    b.price, b.ts = 60000.0, now - 1
-    assert t.runners[0]._tradeable("binance-ajustado", now, df) == (True, "")
+        assert r._tradeable("binance-ajustado", now, df) == (True, "")
+    b.ts = now - 6
+    assert t.runners[0]._tradeable("binance-ajustado", now, df) == (False, "sin precio reciente de Binance")
 
 
 def test_a_clock_that_is_off_is_said_once(tmp_path):

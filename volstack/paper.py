@@ -2,14 +2,14 @@
 
 Several markets run at once (e.g. btc-15m, btc-5m, eth-15m) on one shared fake
 account. Four times a second, for each market:
-  1. spot S and price to beat K, both Chainlink (what Polymarket settles on).
-     If K could not be confirmed (joined mid-window and no official value yet),
-     S and K both come from Binance so S - K stays consistent; Chainlink K with a
-     stale Chainlink S uses Binance minus the measured Binance-Chainlink basis.
+  1. price to beat K, the official one: Polymarket publishes it some 25 s into the
+     window. Spot S, the middle of Binance's book less what Binance has been above
+     the official price in the last boundaries (`OfficialPrice`). Until K is
+     official, both come from Binance so S - K stays consistent, and it does not trade.
   2. HAR features from completed 1-min bars -> variance to settlement
   3. Student-t p_Up (TWAP-aware in the last minute)
   4. order books from the CLOB websocket (REST fallback), strategy.decide/execute
-  5. after the close, settle against Polymarket's resolution (fallback: own TWAP)
+  5. after the close, settle against Polymarket's resolution (fallback: our own reading)
 
 Fills are simulated against the live book (optimistic: no latency, no queue).
 Liquidity we take is treated as gone and comes back with a half-life, so a big
@@ -26,6 +26,7 @@ import asyncio
 import csv
 import gzip
 import json
+import math
 import time
 from collections import deque
 from dataclasses import asdict, replace
@@ -35,13 +36,13 @@ import numpy as np
 import pandas as pd
 
 from .account import Account
-from .data import fetch_binance_recent
-from .feeds import BinanceFeed, ChainlinkHub
+from .data import fetch_binance_recent, fetch_binance_seconds
+from .feeds import AVERAGE_S, BOUNDARY_S, LAG_S, BinanceFeed, OfficialPrice
 from .features import minute_variance
 from .fees import all_in_cost
 from .model import VolStackModel
-from .polymarket import (WINDOW_S, BookStream, fetch_book, fetch_market, fetch_price_to_beat,
-                         fetch_resolution, market_slug, window_start)
+from .polymarket import (WINDOW_S, BookStream, fetch_book, fetch_market, fetch_official_prices,
+                         fetch_resolution, window_start)
 from .pricing import twap_expected_log
 from .strategy import Position, StrategyConfig, decide, execute, LiquidityLedger  # noqa: F401  (LiquidityLedger re-exported)
 
@@ -53,11 +54,10 @@ PUSH_S = 0.25          # dashboard push
 SERIES_EVERY_S = 0.5   # chart resolution
 PAST_WINDOWS = 10      # finished windows kept per market for the panel's torus
 PAST_POINTS = 110      # points kept of each one
-K_TRUSTED = ("chainlink", "polymarket")
-# Polymarket's priceToBeat / finalPrice are a ~60 s Chainlink average up to the boundary, not
-# the spot at it (edge study: spot is off by ~$30 on BTC, the 60 s average by <1 bp).
-K_AVG_S = 60.0
-MAX_DEAF_S = 10.0      # an average of Chainlink with a longer silence inside is not used
+K_TRUSTED = ("polymarket", "chainlink")  # the second one, in the accounts of before December 2026
+MAX_DEAF_S = 10.0      # an average with a longer silence inside is not used
+LEARN_FROM = 9         # boundaries that say, at the start, how far Binance is from the official price
+LEARN_EVERY_S = 5.0    # how often the official price of the last boundary is asked for until it is there
 MAX_PRICE_AGE_S = 5.0  # nothing is bought on an older price
 CANDLE_GRACE_S = 10.0  # time that the candle of a minute has to arrive after its end
 CANDLES_NEEDED = 60    # the last completed minutes that must all be there to trade
@@ -123,7 +123,7 @@ class MarketRunner:
             mt = eng.cfg.max_tau_s
             self.cfg = replace(eng.cfg, max_tau_s=mt - (900 - self.W) if mt <= 900 else mt)
         self.binance = eng.binance[asset]
-        self.cl = eng.chainlink.get(f"{asset}/usd") if eng.chainlink is not None else None
+        self.official = eng.official.get(asset)
         self.hist_bars: pd.DataFrame | None = None
         self.error: str | None = None
         self._feat_cache = (None, None)
@@ -131,9 +131,8 @@ class MarketRunner:
         self.market = None
         self.pos: Position | None = None
         self.K, self.k_src = None, None
-        self.basis: float | None = None  # Binance - Chainlink, EMA
+        self.basis: float | None = None  # what has been taken off Binance's price
         self.next_market_try = 0.0
-        self.next_ptb_try = 0.0
         self._rest_books = (0.0, None, None)
         self._twap: list = []
         self.series: deque = deque(maxlen=int(self.W / SERIES_EVERY_S) + 120)  # [t, S, p, mid_up, edge_up, edge_dn]
@@ -204,42 +203,30 @@ class MarketRunner:
         except Exception:  # noqa: BLE001  (the panel just shows a dash)
             return {}
 
-    def _price_to_beat(self, start, df):
-        """Chainlink average of the K_AVG_S seconds before the start if we were listening
-        then (that is how Polymarket sets it), else (Binance open, approximate)."""
-        cl = self.cl
-        if cl is not None and cl.covers(start - K_AVG_S) and cl.ts >= start:
-            p = cl.average(start - K_AVG_S - 0.5, start - 0.5, MAX_DEAF_S)  # prints in [start-60, start)
-            if p is not None:
-                return p, "chainlink"
-        t = pd.Timestamp(start, unit="s", tz="UTC")
-        if t in df.index:
-            return float(df.loc[t, "open"]), "binance_aprox"
-        return None, None
+    def _price_to_beat(self, start):
+        """The official one as soon as Polymarket tells it. Until then, what Binance said over the same
+        minute, which is only good to look at and against Binance's own price."""
+        if self.official is not None and start in self.official.at:
+            return self.official.at[start], "polymarket"
+        heard = self.eng.heard(self.asset, start)
+        return (heard, "binance_aprox") if heard is not None else (None, None)
 
     def _spot(self, now):
-        b = self.binance.price
-        cl = self.cl
-        if cl is not None and cl.fresh(now) and b is not None and now - self.binance.ts < 5:
-            d = b - cl.price
-            self.basis = d if self.basis is None else 0.98 * self.basis + 0.02 * d
-        if self.k_src == "binance_aprox" or self.k_src == "test":
+        b, o = self.binance.price, self.official
+        self.basis = b - o.estimate(b) if o is not None and o.known(now) else None
+        if self.k_src in ("binance_aprox", "test") or self.basis is None:
             return b, "binance"
-        if cl is not None and cl.fresh(now):
-            return cl.price, "chainlink"
-        if self.basis is not None:
-            return b - self.basis, "binance-ajustado"
-        return b, "binance"
+        return b - self.basis, "binance-ajustado"
 
     def _tradeable(self, s_src, now, df) -> tuple[bool, str]:
-        if s_src != "chainlink" and now - self.binance.ts > MAX_PRICE_AGE_S:
-            return False, "sin precio reciente de Chainlink ni de Binance"
+        if now - self.binance.ts > MAX_PRICE_AGE_S:
+            return False, "sin precio reciente de Binance"
         if self._missing(df, now, CANDLES_NEEDED):
             return False, "faltan velas de Binance: pidiéndolas"
         if self.k_src in K_TRUSTED and s_src == "binance":
-            return False, "Chainlink caído y sin base medida: S y K no son comparables"
+            return False, "no sé cuánto se separa Binance del precio oficial: S y K no son comparables"
         if self.k_src == "binance_aprox" and self.eng.strict_k:
-            return False, "precio a batir sin confirmar (entré a mitad de ventana)"
+            return False, "esperando el precio a batir oficial"
         return True, ""
 
     def _open_value(self, p: float | None) -> float:
@@ -327,16 +314,7 @@ class MarketRunner:
         m = self.market
         X, df = self._features()
         if self.K is None or self.k_src not in K_TRUSTED + ("test",):
-            K, src = self._price_to_beat(start, df)
-            if src not in K_TRUSTED and now >= self.next_ptb_try and src != "test":
-                self.next_ptb_try = now + 20.0
-                try:
-                    off = await fetch_price_to_beat(session, m.slug,
-                                                    market_slug(self.asset, self.window, start - self.W))
-                except Exception:  # noqa: BLE001
-                    off = None
-                if off is not None:
-                    K, src = off, "polymarket"
+            K, src = self._price_to_beat(start)
             if K is None:
                 self.state["status"] = "esperando el precio a batir"
                 return
@@ -452,7 +430,7 @@ class PaperTrader:
 
     def __init__(self, model: VolStackModel, cfg: StrategyConfig, asset="btc", window="15m",
                  markets: list[tuple[str, str]] | None = None, models: dict | None = None,
-                 out_dir="runs", record=False, use_chainlink=True, start_balance=1000.0,
+                 out_dir="runs", record=False, use_official=True, start_balance=1000.0,
                  reset_balance=False, port: int | None = 8765, open_browser=False,
                  use_ws_books=True, strict_k=False, size_pct: tuple | None = None,
                  scale: float = 1.0, tau_ranges: dict | None = None):
@@ -471,7 +449,7 @@ class PaperTrader:
                 cfg.max_market_usd = base * size_pct[1] / 100
         assets = sorted({a for a, _ in self.markets})
         self.binance = {a: BinanceFeed(symbol=f"{a}usdt") for a in assets}
-        self.chainlink = ChainlinkHub([f"{a}/usd" for a in assets]) if use_chainlink else None
+        self.official = {a: OfficialPrice() for a in assets} if use_official else {}
         self.books = BookStream() if use_ws_books else None
         self.ledger = LiquidityLedger()
         models = models or {}
@@ -549,8 +527,7 @@ class PaperTrader:
     def feeds(self) -> dict:
         now = time.time()
         return {"binance": all(b.connected and b.price is not None for b in self.binance.values()),
-                "chainlink": None if self.chainlink is None else bool(
-                    self.chainlink.connected and all(s.fresh(now, 10) for s in self.chainlink.series.values())),
+                "official": all(o.known(now) for o in self.official.values()) if self.official else None,
                 "polymarket": self.poly_ok, "polymarket_error": self.poly_err,
                 "books_ws": None if self.books is None else self.books.connected,
                 "book_msgs": None if self.books is None else self.books.msgs}
@@ -674,10 +651,18 @@ class PaperTrader:
     # ---------------------------------------------------------------- run
     async def _warmup(self):
         async def one(asset):
+            symbol = f"{asset.upper()}USDT"
             try:
-                return asset, await asyncio.to_thread(fetch_binance_recent, 1500, f"{asset.upper()}USDT"), None
+                bars = await asyncio.to_thread(fetch_binance_recent, 1500, symbol)
             except Exception as e:  # noqa: BLE001
                 return asset, None, f"{type(e).__name__}: {e}"
+            if asset in self.official:
+                try:
+                    for ts, price in await asyncio.to_thread(fetch_binance_seconds, BOUNDARY_S * (LEARN_FROM + 1), symbol):
+                        self.binance[asset].seconds.ingest(ts, price)
+                except Exception as e:  # noqa: BLE001  (then it learns from what it hears from now on)
+                    print(f"[binance] segundos de {asset}: {type(e).__name__}: {e}")
+            return asset, bars, None
 
         res = await asyncio.gather(*(one(a) for a in self.binance))
         now = time.time()
@@ -706,8 +691,34 @@ class PaperTrader:
             if r.asset == asset:
                 r.refilled(_completed(bars, time.time()))
 
+    # ------------------------------------------------------ the official price
+    def heard(self, asset: str, boundary: float) -> float | None:
+        """The average of Binance over the minute that Polymarket averages for this boundary."""
+        return self.binance[asset].seconds.average(boundary - AVERAGE_S - LAG_S, boundary - LAG_S, MAX_DEAF_S)
+
+    async def _learn(self, session, asset: str, boundaries: list[int]):
+        """The official price of those boundaries, to know how far Binance is from it."""
+        try:
+            prices = await fetch_official_prices(session, asset, boundaries)
+        except Exception as e:  # noqa: BLE001
+            print(f"[polymarket] precio oficial de {asset}: {type(e).__name__}: {e}")
+            return
+        for t in sorted(prices):
+            self.official[asset].learn(t, prices[t], self.heard(asset, t))
+
+    async def _learn_from_the_past(self, session):
+        """The boundaries of the last three quarters of an hour, so that the gap is known from the start."""
+        last = int(time.time() // BOUNDARY_S * BOUNDARY_S)
+        await asyncio.gather(*(self._learn(session, a, [last - BOUNDARY_S * i for i in range(LEARN_FROM)])
+                               for a in self.official))
+        for a, o in self.official.items():
+            if o.miss is not None:
+                self.say(f"[{a}] Binance va {100 * math.expm1(o.gap):+.3f} % respecto al precio oficial, "
+                         f"con un error típico de {100 * o.miss:.3f} %")
+
     def _look_after(self, now: float, session):
-        """Once a second: candles that are missing, positions of an earlier run that have ended, the clock."""
+        """Once a second: candles that are missing, the official price of the last boundary, positions
+        of an earlier run that have ended, the clock."""
         for asset, feed in self.binance.items():
             r = next((r for r in self.runners if r.asset == asset and r.hist_bars is not None), None)
             if r is not None and now - self._asked.get(asset, 0.0) >= REFILL_EVERY_S \
@@ -720,6 +731,13 @@ class PaperTrader:
         for slug, o in self._left_open().items():
             if o["end"] <= now:
                 self.start_settlement(session, slug)
+        last = int(now // BOUNDARY_S * BOUNDARY_S)
+        for asset, o in self.official.items() if session is not None else ():
+            missing = [t for t in (last, last - BOUNDARY_S, last - 2 * BOUNDARY_S) if t not in o.at]
+            every = LEARN_EVERY_S if last in missing and now - last < 90 else 6 * LEARN_EVERY_S
+            if missing and now - last > 10 and now - self._asked.get((asset, "official"), 0.0) >= every:
+                self._asked[(asset, "official")] = now
+                self._in_background(self._learn(session, asset, missing))
 
     async def run(self, duration_s: float | None = None):
         import aiohttp
@@ -728,8 +746,6 @@ class PaperTrader:
         self.say(f"calentando con velas de Binance ({', '.join(m for m in self.binance)}) ... carpeta {self.out}")
         await self._warmup()
         tasks = [asyncio.create_task(b.run()) for b in self.binance.values()]
-        if self.chainlink is not None:
-            tasks.append(asyncio.create_task(self.chainlink.run()))
         if self.books is not None:
             tasks.append(asyncio.create_task(self.books.run()))
         self.say("mercados: " + ", ".join(r.key for r in self.runners))
@@ -739,6 +755,7 @@ class PaperTrader:
         t_end = None if duration_s is None else time.time() + duration_s
         timeout = aiohttp.ClientTimeout(total=5)
         async with aiohttp.ClientSession(timeout=timeout) as session:
+            await self._learn_from_the_past(session)
             while t_end is None or time.time() < t_end:
                 await asyncio.sleep(TICK_S - (time.time() % TICK_S))
                 for r in self.runners:
@@ -776,20 +793,16 @@ class PaperTrader:
         self._in_background(self._settle(session, slug))
 
     def _own_result(self, o: dict) -> tuple[bool | None, str | None]:
-        """Our reading of a market that has just ended, while Polymarket publishes the result: the
-        Chainlink average of the last minute, or Binance if that is all there is (less the measured
-        basis when the price to beat is Chainlink's). None if we were not listening."""
-        r = next((r for r in self.runners if r.asset == o["market"].rsplit("-", 1)[0]), None)
-        if r is None:
+        """Our reading of a market that has just ended, while Polymarket publishes the result: the average
+        of Binance over its last minute, less what it has been above the official price if the price to
+        beat is the official one. None if we were not listening."""
+        asset, official = o["market"].rsplit("-", 1)[0], o["k_src"] in K_TRUSTED
+        if asset not in self.binance:
             return None, None
-        end, K, trusted = o["end"], o["K"], o["k_src"] in K_TRUSTED
-        if trusted and r.cl is not None:
-            avg = r.cl.average(end - K_AVG_S, end, MAX_DEAF_S)
-            if avg is not None:
-                return avg >= K, "estimación propia (Chainlink)"
-        if r.binance.price is not None and abs(r.binance.ts - end) <= MAX_DEAF_S and (not trusted or r.basis is not None):
-            return r.binance.price - (r.basis if trusted else 0.0) >= K, "estimación propia (Binance)"
-        return None, None
+        heard, price = self.heard(asset, o["end"]), self.official.get(asset)
+        if heard is None or (official and (price is None or not price.known(o["end"]))):
+            return None, None
+        return (price.estimate(heard) if official else heard) >= o["K"], "estimación propia (Binance)"
 
     async def _settle(self, session, slug: str):
         o, pos = self.account.open[slug], self.pending[slug]["pos"]

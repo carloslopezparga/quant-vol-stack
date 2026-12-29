@@ -40,8 +40,8 @@ def test_paper_loop_runs_and_trades(tmp_path, monkeypatch):
     monkeypatch.setattr(paper, "fetch_book", fake_book)
 
     t = paper.PaperTrader(model, StrategyConfig(min_tau_s=0, max_tau_s=1e9), out_dir=tmp_path,
-                          use_chainlink=False, use_ws_books=False, port=None, start_balance=500.0)
-    t.runners[0]._price_to_beat = lambda start, df: (float(c[-1]), "test")
+                          use_official=False, use_ws_books=False, port=None, start_balance=500.0)
+    t.runners[0]._price_to_beat = lambda start: (float(c[-1]), "test")
     asyncio.run(t.run(duration_s=3.5))
     fills = pd.read_csv(t.out / "fills.csv")
     assert len(fills) >= 1 and (fills.side == "UP").all()

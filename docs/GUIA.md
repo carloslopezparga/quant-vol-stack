@@ -46,7 +46,7 @@ mercado con un clic o con ← →, y los paneles de detalle cambian con él. Tie
 color, ámbar (por defecto) y azul: se cambia con el botón ◐ de la cabecera. Sale en el idioma
 del navegador, español o inglés; el botón EN / ES de la cabecera lo cambia y se acuerda.
 
-- **Cabecera y cinta roja:** precio que liquida (Chainlink), valor del modelo (FAIR UP),
+- **Cabecera y cinta roja:** precio (el de Binance menos lo que se separa del oficial), valor del modelo (FAIR UP),
   precio del mercado y edge neto del mercado elegido; luces de las fuentes de datos. La cinta
   «LIVE FEED» repite las últimas decisiones.
 - **Cuenta:** P&L total con dinero ficticio, compra media y mediana, mercados por hora,
@@ -139,7 +139,7 @@ Eso dice que las probabilidades son buenas, no que se gane dinero en Polymarket.
 - Se entrena con Bitstamp; el mercado liquida con Chainlink.
 - El simulador compra contra el libro que acaba de leer, sin latencia ni cola: es optimista.
 - Solo compra como taker. Los makers no pagan comisión y cobran rebates.
-- El feed de Chainlink sin autenticación está en migración; si deja de responder, el bot usa
-  Binance y marca K como aproximado.
+- El precio en vivo de Chainlink pide cuenta desde el 30/11/2026. El simulador lo calcula con el de Binance y
+  el precio oficial de cada límite de 5 minutos, que sí es público: [cuánto se acerca](../reports/gap_study.md).
 
 No es asesoramiento financiero.

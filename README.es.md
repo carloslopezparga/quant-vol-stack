@@ -92,7 +92,7 @@ usa `replay` con los libros grabados ([polydata5/polymarket-updown-5m-ws](https:
 - **Volatilidad** (`volstack/har.py`). Una regresión HAR por horizonte (1–14 min) sobre el logaritmo de la varianza, con la corrección de Duan; por defecto mira 1, 5, 15, 60, 240 y 1440 min atrás, y la hora del día.
 - **Precio** (`volstack/pricing.py`, `model.py`). t de Student con la cola ν y la escala c ajustadas por horizonte; se liquida con la media de 60 s (TWAP) → `prob_up`.
 - **Comisiones y entrada** (`volstack/fees.py`, `strategy.py`). Comisión `rate·p·(1−p)` según el `feeSchedule` de cada mercado; reglas de valor y de cierre de par; Kelly fraccionado, con topes por operación y por mercado.
-- **Datos de mercado (solo lectura)** (`volstack/feeds.py`, `polymarket.py`). Chainlink (el precio con el que liquida Polymarket), barras de Binance, mercados de Polymarket, libros por websocket y resultado.
+- **Datos de mercado (solo lectura)** (`volstack/feeds.py`, `polymarket.py`). Operaciones y libro de Binance; mercados, libros por websocket y resultados de Polymarket. El precio en vivo de Chainlink, con el que se liquida, pide cuenta desde el 30 de noviembre de 2026, así que se calcula con el de Binance: su [error típico](reports/gap_study.md) es de 0,5 puntos básicos.
 - **Simulador** (`volstack/paper.py`, `account.py`, `dashboard.html`). Todos los mercados a 4 Hz, compras contra el libro, una cuenta ficticia y el panel por websocket.
 - **Evaluación** (`volstack/backtest.py`, `report.py`, `replay.py`). Backtest hacia delante con informe en HTML; repetición contra libros de órdenes grabados.
   [Una prueba](tests/test_backtest.py) cambia todos los precios a partir de un minuto y comprueba que ninguna decisión anterior se mueve.

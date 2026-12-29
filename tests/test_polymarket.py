@@ -74,12 +74,25 @@ def test_a_result_counts_only_when_it_is_official(closed, prices, status, result
     assert ask(pm.fetch_resolution, [m], SLUG, status=status)[0] is result
 
 
-def test_the_official_price_to_beat():
-    before = "btc-updown-15m-1795799700"
-    this, last = {"slug": SLUG, "eventMetadata": {"priceToBeat": 60010.5}}, {"slug": before, "eventMetadata": {"finalPrice": "60010.4"}}
-    k, asked = ask(pm.fetch_price_to_beat, [last, this], SLUG, before, page="events")
-    assert k == 60010.5 and asked[0][1] == [("slug", SLUG), ("slug", before)]
-    assert ask(pm.fetch_price_to_beat, [last, {"slug": SLUG, "eventMetadata": None}], SLUG, before, page="events")[0] == 60010.4
-    assert ask(pm.fetch_price_to_beat, [this], SLUG, page="events")[0] == 60010.5
-    assert ask(pm.fetch_price_to_beat, [], SLUG, before, page="events")[0] is None
-    assert ask(pm.fetch_price_to_beat, None, SLUG, before, page="events", status=500)[0] is None
+def test_the_official_price_of_a_boundary():
+    """It is said twice, by the window that starts there and by the one that ends there, and by the ones of 5 and of 15 minutes."""
+    t = 1795800600
+    events = [{"slug": SLUG, "eventMetadata": {"priceToBeat": 60010.5}},
+              {"slug": f"btc-updown-5m-{t}", "eventMetadata": {"finalPrice": "60099.9"}},             # of the end of that window: it is t + 300
+              {"slug": f"btc-updown-5m-{t}", "eventMetadata": None}]
+    got, asked = ask(pm.fetch_official_prices, events, "BTC", [t, t + 300], page="events")
+    assert got == {t: 60010.5, t + 300: 60099.9}
+    slugs = [v for k, v in asked[0][1] if k == "slug"]
+    assert slugs == [f"btc-updown-5m-{t}", f"btc-updown-5m-{t - 300}", SLUG, f"btc-updown-15m-{t - 900}", f"btc-updown-5m-{t + 300}"]
+    assert ask(pm.fetch_official_prices, [], "btc", [t], page="events")[0] == {}
+    assert ask(pm.fetch_official_prices, None, "btc", [t], page="events", status=500)[0] == {}
+
+
+def test_what_is_about_to_change_is_asked_for_at_an_address_of_its_own(monkeypatch):
+    """Gamma's answers are kept for five minutes on the way, by address: the same one would give the old answer."""
+    for page, content, fn, args in (("events", [], pm.fetch_official_prices, ("btc", [1795800600])), ("btc", MARKET, pm.fetch_resolution, (SLUG,))):
+        times = []
+        for ns in (1_795_800_625_000_000_000, 1_795_800_630_000_000_000):
+            monkeypatch.setattr(pm.time, "time_ns", lambda ns=ns: ns)
+            times.append(dict(ask(fn, content, *args, page=page)[1][0][1])["at"])
+        assert times == [1_795_800_625_000, 1_795_800_630_000]

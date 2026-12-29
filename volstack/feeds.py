@@ -1,29 +1,30 @@
-"""Live price feeds.
+"""Live prices, all of them public and without an account.
 
-* BinanceFeed: public aggTrade stream (no account). Builds 1-minute OHLC bars
-  for the HAR features and keeps the latest print as a fast spot.
-* ChainlinkHub: Polymarket's Real-Time Data Socket, topic
-  `crypto_prices_chainlink` (btc/usd, eth/usd, ...). The markets settle on
-  Chainlink, so it is the source for S, K and the settlement. Binance prints
-  sit ~$40-70 above Chainlink BTC/USD (USDT basis), so the two are never mixed
-  in one S - K: without fresh Chainlink the simulator shows prices but does
-  not trade.
+* BinanceFeed: the trades and the best bid and ask of Binance. Builds the 1-minute candles of the
+  HAR features and keeps the middle of the book, which is there also when nobody trades.
+* OfficialPrice: the markets settle on a 60-second average of Chainlink, in dollars. Polymarket gave
+  that price live until 30 November 2026; what replaces it asks for an account and for a key of
+  Chainlink, and this program has neither. The price of every 5-minute boundary is still public, a
+  couple of minutes later. With it we learn how far Binance (in USDT) is from it, and take that off.
 """
 from __future__ import annotations
 
 import asyncio
 import contextlib
 import json
+import math
 import time
 from collections import deque
 
 BINANCE_WS = [
-    "wss://data-stream.binance.vision/ws/{sym}@aggTrade",
-    "wss://stream.binance.com:9443/ws/{sym}@aggTrade",
+    "wss://data-stream.binance.vision/stream?streams={sym}@aggTrade/{sym}@bookTicker",
+    "wss://stream.binance.com:9443/stream?streams={sym}@aggTrade/{sym}@bookTicker",
 ]
-RTDS_WS = "wss://ws-live-data.polymarket.com"
 SILENCE_S = 20.0   # a socket that says nothing for this long is dead (the computer slept, the wifi changed)
 RETRY_S = 2.0
+BOUNDARY_S = 300   # every window, of 5 or of 15 minutes, starts and ends on one of these
+AVERAGE_S = 60.0   # Polymarket's price at a boundary is the average of the minute before it
+LAG_S = 3.0        # and Chainlink comes this much behind Binance (scripts/gap_study.py)
 
 
 async def keep_awake(ws, every_s: float):
@@ -43,15 +44,45 @@ async def hear(ws) -> str:
         raise ConnectionError(f"nothing heard for {SILENCE_S:.0f} s") from None
 
 
+class PriceSeries:
+    """The last price of every second, for averages over a stretch of time."""
+
+    def __init__(self, keep_s: int = 3600):
+        self.hist: deque = deque(maxlen=keep_s)  # (time, price), ascending, one a second
+
+    def ingest(self, ts: float, price: float):
+        if self.hist and int(ts) <= int(self.hist[-1][0]):
+            if int(ts) < int(self.hist[-1][0]):
+                return
+            self.hist.pop()
+        self.hist.append((ts, price))
+
+    def average(self, t0: float, t1: float, max_gap: float) -> float | None:
+        """The mean over [t0, t1), each price for as long as it was the last one. None if we were not
+        listening since before it starts, or were deaf for longer than `max_gap` at any point of it:
+        half a minute is not the average of the minute."""
+        pts = [x for x in self.hist if x[0] < t1]
+        first = next((i for i in reversed(range(len(pts))) if pts[i][0] <= t0), None)
+        if first is None:
+            return None
+        pts = pts[first:]
+        ends = [*(t for t, _ in pts[1:]), t1]
+        if max(end - t for (t, _), end in zip(pts, ends)) > max_gap:
+            return None
+        return sum(p * (end - max(t, t0)) for (t, p), end in zip(pts, ends)) / (t1 - t0)
+
+
 class BinanceFeed:
     def __init__(self, symbol: str = "btcusdt", max_bars: int = 2000):
         self.symbol = symbol
-        self.price: float | None = None
+        self.price: float | None = None  # the middle of the book; the last trade until there is one
         self.ts: float = 0.0
+        self.seconds = PriceSeries()
         self.bars: deque = deque(maxlen=max_bars)  # (minute_open_ts, o, h, l, c, v)
         self._cur = None
         self._whole = True      # the minute in progress has been heard from its first second
         self._joining = False   # connected, and no trade yet
+        self._book = False      # and no book yet
         self.heard = 0          # trades on this connection...
         self.lag = 0.0          # ...and the smallest (our clock - trade time): the network, or a clock that is off
         self.connected = False
@@ -60,10 +91,21 @@ class BinanceFeed:
         """A connection opens in the middle of a minute: that candle, and the one we were hearing
         when the last connection fell, would be missing trades. Neither is kept (`PaperTrader`
         asks Binance for the minutes that are missing)."""
-        self._whole, self._joining, self.heard = False, True, 0
+        self._whole, self._joining, self._book, self.heard = False, True, False, 0
+
+    def _say(self, ts: float, p: float):
+        self.price, self.ts = p, ts
+        self.seconds.ingest(ts, p)
+
+    def _on_book(self, bid: float, ask: float):
+        """A quiet coin can go ten seconds without a trade, and its price does not wait for one."""
+        if bid > 0 and ask > 0:
+            self._book = True
+            self._say(time.time(), (bid + ask) / 2)
 
     def _on_trade(self, ts: float, p: float, q: float):
-        self.price, self.ts = p, ts
+        if not self._book:
+            self._say(ts, p)
         late = time.time() - ts
         self.lag = min(self.lag, late) if self.heard else late
         self.heard += 1
@@ -90,7 +132,11 @@ class BinanceFeed:
                     self.connected = True
                     async for msg in ws:
                         d = json.loads(msg)
-                        self._on_trade(d["T"] / 1000.0, float(d["p"]), float(d["q"]))
+                        d = d.get("data", d)
+                        if "T" in d:
+                            self._on_trade(d["T"] / 1000.0, float(d["p"]), float(d["q"]))
+                        elif "b" in d:
+                            self._on_book(float(d["b"]), float(d["a"]))
             except Exception as e:  # noqa: BLE001
                 print(f"[binance] {type(e).__name__}: {e}; reconnecting")
                 i += 1
@@ -98,115 +144,41 @@ class BinanceFeed:
             await asyncio.sleep(RETRY_S)  # also after a clean close (Binance hangs up once a day)
 
 
-class ChainlinkSeries:
-    """Chainlink prices of one symbol (e.g. "btc/usd"), fed by ChainlinkHub."""
+class OfficialPrice:
+    """The price of the markets, worked out from Binance.
 
-    def __init__(self, symbol: str, keep_s: int = 3600, hub: ChainlinkHub | None = None):
-        self.symbol = symbol
-        self.hist: deque = deque(maxlen=keep_s * 2)  # (ts, price), ascending
-        self.price: float | None = None
-        self.ts: float = 0.0
-        self._hub = hub
-
-    @property
-    def connected(self) -> bool:
-        return bool(self._hub and self._hub.connected)
-
-    def fresh(self, now: float, max_age: float = 5.0) -> bool:
-        return self.price is not None and now - self.ts < max_age
-
-    def covers(self, t: float) -> bool:
-        return bool(self.hist) and self.hist[0][0] <= t
-
-    def price_at(self, t: float) -> float | None:
-        """Last price with timestamp <= t (None if we have nothing that old)."""
-        best = None
-        for ts, p in self.hist:
-            if ts <= t:
-                best = p
-            else:
-                break
-        return best
-
-    def average(self, t0: float, t1: float, max_gap: float | None = None) -> float | None:
-        """Mean of the prints in [t0, t1]. With `max_gap`, None if we were deaf for longer than
-        that at any point of it: half a minute is not the average of the minute."""
-        pts = [(ts, p) for ts, p in self.hist if t0 <= ts <= t1]
-        if not pts:
-            return None
-        if max_gap is not None:
-            ts = [t0, *(t for t, _ in pts), t1]
-            if max(b - a for a, b in zip(ts, ts[1:])) > max_gap:
-                return None
-        return sum(p for _, p in pts) / len(pts)
-
-    def ingest(self, ts: float, v: float):
-        if not self.hist or ts > self.hist[-1][0]:
-            self.hist.append((ts, v))
-            self.price, self.ts = v, ts
-        elif not any(t == ts for t, _ in self.hist):
-            # backfill from the connection snapshot: older points, merge in order
-            pts = sorted([*self.hist, (ts, v)])
-            self.hist.clear()
-            self.hist.extend(pts)
-
-
-class ChainlinkHub:
-    """Polymarket's Real-Time Data Socket, topic `crypto_prices_chainlink`.
-
-    The markets settle on Chainlink. A subscription *with* a symbol filter only
-    returns a ~60 s snapshot and then goes quiet, so we subscribe without a
-    filter (all symbols stream ~1/s) and keep the ones we track. The filtered
-    subscriptions are still sent once per connection to backfill that snapshot.
+    Binance quotes in USDT, which is worth a little less than a dollar, and Chainlink averages many
+    exchanges. The gap between the two moves slowly, so the last boundaries say how much it is now,
+    and `miss` how far this has been from the next one.
     """
 
-    def __init__(self, symbols=("btc/usd",), keep_s: int = 3600):
-        self.series = {s: ChainlinkSeries(s, keep_s, hub=self) for s in symbols}
-        self.connected = False
-        self.last_msg = 0.0
+    SMOOTH = 0.5          # how much each new boundary counts (scripts/gap_study.py)
+    KEEP = 48             # boundaries that are remembered: four hours
+    MAX_OLD_S = 3600.0    # without an official price for this long, the gap is not known any more
 
-    def get(self, symbol: str) -> ChainlinkSeries:
-        if symbol not in self.series:
-            self.series[symbol] = ChainlinkSeries(symbol, hub=self)
-        return self.series[symbol]
+    def __init__(self):
+        self.at: dict[int, float] = {}     # boundary -> what Polymarket says
+        self._ours: dict[int, float] = {}  # boundary -> what Binance said over the same minute
+        self.gap: float | None = None      # ln(Binance / official)
+        self.miss: float | None = None     # typical error of the next one, also in log
 
-    def _ingest(self, payload: dict):
-        sym = payload.get("symbol")
-        ser = self.series.get(sym)
-        if ser is None:
-            return
-        items = payload.get("data") if isinstance(payload.get("data"), list) else [payload]
-        for it in items:
-            v = it.get("value")
-            if v is None:
-                continue
-            ts = float(it.get("timestamp", time.time() * 1000)) / 1000.0
-            ser.ingest(ts, float(v))
+    def learn(self, boundary: int, official: float, ours: float | None):
+        self.at[boundary] = official
+        if ours is not None:
+            self._ours[boundary] = ours
+        for old in sorted(self.at)[:-self.KEEP]:
+            self.at.pop(old)
+            self._ours.pop(old, None)
+        self.gap, misses = None, []
+        for t in sorted(self._ours):
+            x = math.log(self._ours[t] / self.at[t])
+            if self.gap is not None:
+                misses.append(x - self.gap)
+            self.gap = x if self.gap is None else self.gap + self.SMOOTH * (x - self.gap)
+        self.miss = math.sqrt(sum(m * m for m in misses) / len(misses)) if len(misses) > 2 else None
 
-    async def run(self):
-        import websockets
+    def known(self, now: float) -> bool:
+        return self.gap is not None and now - max(self._ours) <= self.MAX_OLD_S
 
-        while True:
-            subs = [{"topic": "crypto_prices_chainlink", "type": "*", "filters": ""}]
-            subs += [{"topic": "crypto_prices_chainlink", "type": "*", "filters": json.dumps({"symbol": s})}
-                     for s in self.series]
-            try:
-                async with websockets.connect(RTDS_WS, ping_interval=None, max_size=None) as ws:
-                    await ws.send(json.dumps({"action": "subscribe", "subscriptions": subs}))
-                    self.connected = True
-                    hb = asyncio.create_task(keep_awake(ws, 5))
-                    try:
-                        while True:
-                            msg = await hear(ws)
-                            if not msg or msg[0] != "{":
-                                continue
-                            d = json.loads(msg)
-                            if d.get("topic") in ("crypto_prices_chainlink", "crypto_prices") and d.get("payload"):
-                                self.last_msg = time.time()
-                                self._ingest(d["payload"])
-                    finally:
-                        hb.cancel()
-            except Exception as e:  # noqa: BLE001
-                print(f"[chainlink-rtds] {type(e).__name__}: {e}; retry in 5s")
-            self.connected = False
-            await asyncio.sleep(5)
+    def estimate(self, binance: float) -> float:
+        return binance * math.exp(-self.gap)
