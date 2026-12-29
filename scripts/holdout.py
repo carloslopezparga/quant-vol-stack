@@ -65,30 +65,34 @@ def fetch(rng=VALID):
     th.join()
 
 
-def archive(days: int = 7):
+def archive(days: float = 7):
     """Save the 1-minute history of the last `days` days to data/archive/ before Polymarket drops it.
-    Download only: it computes nothing and prints no result, so the final-test days stay unseen."""
+    Download only: it computes nothing and prints no result, so the final-test days stay unseen.
+    `.github/workflows/archive.yml` runs it twice a week."""
     import time
     es.CACHE = ROOT / "data" / "archive"
     t1 = int((time.time() - 1800) // es.BLOCK * es.BLOCK)
-    t0 = max(t1 - days * es.DAY, FINAL[0])
+    t0 = max(t1 - int(days * es.DAY) // es.BLOCK * es.BLOCK, FINAL[0])
     if t0 >= t1:
         print("nothing to archive yet")
         return
     print(f"archiving {ts(t0)} -> {ts(t1)} UTC into {es.CACHE}", flush=True)
     es.fetch_polymarket(t0, t1)        # first, and on its own: this is what expires
-    n = len(list((es.CACHE / "prices").glob("*.json")))
-    print(f"done: {n} blocks of 15 min archived (no analysis run)", flush=True)
+    blocks = [es.CACHE / "prices" / f"{b}.json" for b in range(t0, t1, es.BLOCK)]
+    n = sum(p.exists() and '"p"' in p.read_text() for p in blocks)     # with prices inside: counted, not looked at
+    print(f"done: {n} blocks of 15 min archived out of {len(blocks)} (no analysis run)", flush=True)
     try:
         es.fetch_binance(t0, t1)
     except RuntimeError as e:          # from some countries Binance does not answer; its candles can wait
         print(f"Binance is left for another day, its candles do not expire: {e}", flush=True)
+    if n < 0.95 * len(blocks):
+        sys.exit("too many blocks are missing: run it again before they expire")
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("cmd", choices=["fetch", "analyze", "all", "fetch15", "analyze15", "archive"])
-    ap.add_argument("--days", type=int, default=7, help="archive: how many days back from now (1-min data lasts ~7)")
+    ap.add_argument("--days", type=float, default=7, help="archive: how many days back from now (1-min data lasts ~7)")
     a = ap.parse_args()
     if a.cmd == "archive":
         archive(a.days)

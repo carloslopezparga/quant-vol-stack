@@ -11,7 +11,12 @@ de edge (mid de `prices-history` + 0,01, $100 por señal; optimista en libros fi
 | Ajuste (estudio de edge) | 2026-11-13 14:30 → 2026-11-27 14:30 | usados para elegir reglas: no sirven para validar |
 | Validación, 15m (velas de 5 min) | 2026-11-27 14:30 → 2026-12-14 14:30 | vistos una vez (`reports/holdout_15m.md`) |
 | Validación principal (velas de 1 min) | 2026-12-14 14:30 → 2026-12-21 14:30 | vistos una vez (`reports/holdout.md`): ya no se ajusta con ellos |
-| **Prueba final (no tocar)** | desde 2026-12-21 14:30, fecha de cierre por decidir | archivado sin mirarlo hasta el 2026-12-28 08:45: 649 bloques de 15 min en `data/archive/` (no se sube al repo: la copia la guarda Carlos). Polymarket borra el historial de 1 min a los 7 días: la siguiente tanda (`scripts/holdout.py archive`), antes del 2027-01-04 |
+| **Prueba final (no tocar)** | desde 2026-12-21 14:30, fecha de cierre por decidir | archivado sin mirarlo. Polymarket borra el historial de 1 min a los 7 días, así que `.github/workflows/archive.yml` lo guarda solo, los lunes y los jueves. Los primeros días, hasta el 2026-12-28 08:45 (649 bloques de 15 min), los guarda Carlos |
+
+Los precios archivados van a un borrador de release, «Polymarket, 1-minute prices», que solo ve
+quien puede escribir en el repositorio. El día que toque usarlos, se descomprimen todos los
+`polymarket-*.tar.gz` en `data/`: cada bloque de 15 minutos es un archivo, y las tandas encajan.
+GitHub apaga los flujos programados tras 60 días sin cambios en el repositorio, y avisa por correo.
 
 Replay (libros reales, dataset de Hugging Face, solo mercados de 5 min): días de ajuste por
 decidir dentro de 2026-08-21 → 2026-11-27. Para BTC/ETH del 14 al 21 dic las etiquetas de Gamma
